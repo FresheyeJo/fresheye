@@ -1,0 +1,14 @@
+# Never put these on GitHub
+myImages/
+.DS_Store
+.claude/
+.wrangler/
+.dev.vars*
+.env*
+node_modules/
+tools/.keys/
+tools/work/
+project/
+# Added by the Worker agent: key and secret files anywhere
+*.env
+*.pem

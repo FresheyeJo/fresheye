@@ -1,0 +1,71 @@
+// Cloudflare settings for the Fresheye website.
+// Lines starting with // are notes for people; Cloudflare ignores them.
+{
+  // The Worker's name in the Cloudflare dashboard.
+  "name": "fresheye",
+
+  // The code that runs for the page, the /api calls, uploads and the admin page.
+  "main": "worker/index.js",
+
+  // Which version of Cloudflare's Worker features to use. Only change it on purpose.
+  "compatibility_date": "2026-12-01",
+
+  // No extra *.workers.dev or preview addresses: the site only lives on its own domain.
+  "workers_dev": false,
+  "preview_urls": false,
+
+  // Keeps Worker logs in the dashboard (Workers & Pages → fresheye → Logs) to help fix problems.
+  "observability": {
+    "enabled": true
+  },
+
+  // The website's normal files (pictures, styles, scripts, data/*.js …) come from this folder.
+  // Files listed in .assetsignore (code, notes, the original photos …) are never published.
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    // Unknown addresses show 404.html.
+    "not_found_handling": "404-page",
+    // These addresses always go through the Worker code first.
+    "run_worker_first": [
+      "/",
+      "/index.html",
+      "/g/*",
+      "/party/*",
+      "/media/*",
+      "/api/*",
+      "/admin",
+      "/admin/*",
+      "/sitemap.xml",
+      "/robots.txt"
+    ]
+  },
+
+  // The database with all the content the owner edits (games, packages, reviews, texts, hours).
+  // The ID below is the database's address in Cloudflare (it isn't a secret).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "fresheye-db",
+      "database_id": "94d60195-765c-432b-86cd-e07680af3d46"
+    }
+  ],
+
+  // Storage for uploaded photos and videos (R2).
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "fresheye-media"
+    }
+  ]
+
+  // Your own domain. To switch it on, remove the // in front of the 3 lines below
+  // (and add a comma after the "]" just above). www.fresheyejo.com is set up as a redirect in the dashboard.
+  // Note for local testing: once this is on, run the local server with --local-upstream 127.0.0.1:8787.
+  // "routes": [
+  //   { "pattern": "fresheyejo.com", "custom_domain": true }
+  // ]
+
+  // Secrets are NOT stored in this file. They are set in Cloudflare (Settings → Variables and Secrets):
+  // ACCESS_TEAM_DOMAIN, ACCESS_AUD, ADMIN_EMAILS, TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY.
+}

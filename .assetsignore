@@ -1,0 +1,23 @@
+# Files that are NEVER published on the website
+worker/
+wrangler.jsonc
+README.md
+CONTRACTS.md
+tools/
+myImages/
+.claude/
+.wrangler/
+.git/
+.dev.vars*
+.env*
+.npmrc
+node_modules/
+package*.json
+.gitignore
+.assetsignore
+.DS_Store
+BRIEF.md
+project/
+# Added by the Worker agent: key and secret files anywhere
+*.env
+*.pem

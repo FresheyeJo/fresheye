@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <!-- FE:META:START -->
+  <title>Fresheye Entertainment Center · Amman</title>
+  <meta name="description" content="One-of-a-kind VR games, Laser Tag, Hyper Game and arcade at The Boulevard, Abdali, Amman. Safe for kids, free parking and birthday parties.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <!-- FE:META:END -->
+  <script>
+    /* Pick the language before the page is drawn (no flash), then load the fonts without blocking. */
+    (function (d, w) {
+      var l = "en";
+      try {
+        var q = new URLSearchParams(w.location.search).get("lang");
+        if (q === "en" || q === "ar") { l = q; w.localStorage.setItem("fe-lang", q); }
+        else { var s = w.localStorage.getItem("fe-lang"); if (s === "en" || s === "ar") l = s; }
+      } catch (e) {}
+      var r = d.documentElement;
+      r.lang = l; r.dir = l === "ar" ? "rtl" : "ltr"; r.className += " js";
+      var add = function (rel, href, cors) {
+        var k = d.createElement("link"); k.rel = rel; k.href = href;
+        if (cors) k.crossOrigin = "anonymous";
+        d.head.appendChild(k);
+      };
+      add("preconnect", "https://fonts.googleapis.com");
+      add("preconnect", "https://fonts.gstatic.com", 1);
+      add("stylesheet", "https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Changa:wght@500;700;800&display=swap");
+    })(document, window);
+  </script>
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&amp;family=Changa:wght@500;700;800&amp;display=swap"></noscript>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07060D">
+  <meta name="color-scheme" content="dark">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="fe-skip" href="#main">Skip to content</a>
+
+  <!-- Announcement bar: filled and shown by js/app.js when it is switched on in the admin page -->
+  <div class="fe-announce" id="announce" hidden></div>
+
+  <header class="fe-header" id="top">
+    <div class="fe-header__bar fe-wrap">
+      <a class="fe-header__logo" href="./" aria-label="Fresheye Entertainment Center">
+        <img src="images/brand/logo-full-dark.svg" alt="Fresheye Entertainment Center" width="161" height="40" decoding="async" fetchpriority="high">
+      </a>
+      <nav class="fe-nav" id="fe-nav" aria-label="Main"></nav>
+      <div class="fe-header__actions" id="fe-header-actions"></div>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section id="hero" class="fe-hero" aria-roledescription="scroll showcase" aria-label="Fresheye games"></section>
+
+    <!-- Everything below is built from the data by js/app.js. The loaders show for a moment while it runs. -->
+    <section class="fe-trust" id="trust" aria-label="Why Fresheye"></section>
+
+    <section class="fe-section fe-games" id="games" aria-labelledby="games-title">
+      <div class="fe-wrap" data-fe="games"><div class="fe-loader" aria-hidden="true"><span class="fe-loader__box"><i></i><i></i></span></div></div>
+    </section>
+
+    <section class="fe-section fe-parties" id="parties" aria-labelledby="parties-title">
+      <div class="fe-wrap" data-fe="parties"><div class="fe-loader" aria-hidden="true"><span class="fe-loader__box"><i></i><i></i></span></div></div>
+    </section>
+
+    <section class="fe-section fe-planner" id="planner" aria-labelledby="planner-title">
+      <div class="fe-wrap" data-fe="planner"></div>
+    </section>
+
+    <section class="fe-section fe-hours" id="hours" aria-labelledby="hours-title">
+      <div class="fe-wrap" data-fe="hours"></div>
+    </section>
+
+    <section class="fe-section fe-reviews" id="reviews" aria-labelledby="reviews-title">
+      <div class="fe-wrap" data-fe="reviews"></div>
+    </section>
+
+    <section class="fe-section fe-book" id="book" aria-labelledby="book-title">
+      <div class="fe-wrap" data-fe="book"></div>
+    </section>
+
+    <section class="fe-section fe-faq" id="faq" aria-labelledby="faq-title">
+      <div class="fe-wrap" data-fe="faq"></div>
+    </section>
+
+    <section class="fe-section fe-contact" id="contact" aria-labelledby="contact-title">
+      <div class="fe-wrap" data-fe="contact"></div>
+    </section>
+
+    <noscript>
+      <div class="fe-nojs fe-wrap">
+        <h1>Fresheye Entertainment Center · فرش آي</h1>
+        <p>VR · Laser Tag · Hyper Game · Flash Game · Arcade · Birthday parties</p>
+        <p>Abdali, The Boulevard, Amman · العبدلي، البوليفارد، عمّان</p>
+        <p><a href="tel:+962799070409">079 907 0409</a></p>
+        <p><a href="https://wa.me/962799070409">WhatsApp · واتساب</a></p>
+        <p><a href="https://ig.me/m/fresheye_jo">Instagram · إنستغرام</a></p>
+      </div>
+    </noscript>
+  </main>
+
+  <footer class="fe-footer" id="footer"></footer>
+
+  <!-- FE:DATA:START -->
+  <script src="data/config.js"></script>
+  <script src="data/games.js"></script>
+  <script src="data/packages.js"></script>
+  <script src="data/reviews.js"></script>
+  <!-- FE:DATA:END -->
+  <script src="js/app.js" defer></script>
+</body>
+</html>

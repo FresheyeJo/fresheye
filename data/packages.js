@@ -1,0 +1,64 @@
+/* Fresheye starting content: birthday packages. After setup this is edited from the admin page. */
+/* Prices are per person, in JOD. */
+(function (root) {
+  root.FRESHEYE_PACKAGES = [
+    {
+      id: "package-1",
+      visible: true,
+      name: { en: "Package 1", ar: "الباقة 1" },
+      price: 12,
+      includes: [
+        { en: "30 min Laser Tag", ar: "30 دقيقة ليزر تاغ" },
+        { en: "2 VR games", ar: "لعبتين VR" }
+      ],
+      description: { en: "", ar: "" },
+      badges: [],
+      media: [],
+      draft: false
+    },
+    {
+      id: "package-2",
+      visible: true,
+      name: { en: "Package 2", ar: "الباقة 2" },
+      price: 17,
+      includes: [
+        { en: "1 hour Laser Tag", ar: "ساعة ليزر تاغ" },
+        { en: "2 VR games", ar: "لعبتين VR" }
+      ],
+      description: { en: "", ar: "" },
+      badges: [],
+      media: [],
+      draft: false
+    },
+    {
+      id: "package-3",
+      visible: true,
+      name: { en: "Package 3", ar: "الباقة 3" },
+      price: 19,
+      includes: [
+        { en: "30 min Laser Tag", ar: "30 دقيقة ليزر تاغ" },
+        { en: "2 VR games", ar: "لعبتين VR" },
+        { en: "15 min Hyper Game", ar: "15 دقيقة هايبر جيم" }
+      ],
+      description: { en: "", ar: "" },
+      badges: [],
+      media: [],
+      draft: false
+    },
+    {
+      id: "package-4",
+      visible: true,
+      name: { en: "Package 4", ar: "الباقة 4" },
+      price: 22,
+      includes: [
+        { en: "1 hour Laser Tag", ar: "ساعة ليزر تاغ" },
+        { en: "2 VR games", ar: "لعبتين VR" },
+        { en: "15 min Hyper Game", ar: "15 دقيقة هايبر جيم" }
+      ],
+      description: { en: "", ar: "" },
+      badges: [],
+      media: [],
+      draft: false
+    }
+  ];
+})(typeof window !== "undefined" ? window : globalThis);

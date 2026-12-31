@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="same-origin">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#07060D">
+  <title>Fresheye admin</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/admin/admin.css">
+  <!-- All the page logic lives in admin.js (no inline scripts: the admin page's security rules forbid them). -->
+  <script src="/admin/admin.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <!-- Shown when the sign-in has expired -->
+  <div id="banner" class="banner" role="alert" hidden></div>
+
+  <header class="top" id="top">
+    <div class="top-in">
+      <a class="brand" href="/admin/">
+        <img class="brand-icon" id="brand-icon" src="/images/brand/icon-dark.svg" alt="" width="32" height="32">
+        <span class="brand-name">Fresheye</span>
+        <span class="brand-sub">Admin</span>
+      </a>
+      <span id="dirty" class="dirty-pill" role="status" hidden></span>
+      <div class="top-actions">
+        <a class="btn btn-small" href="/" target="_blank" rel="noopener">View site</a>
+        <a class="btn btn-small btn-ghost" href="/cdn-cgi/access/logout">Sign out</a>
+      </div>
+      <p id="who" class="who"></p>
+    </div>
+    <nav id="tabs" class="tabs" aria-label="Admin sections" hidden>
+      <div id="tablist" class="tablist" role="tablist"></div>
+    </nav>
+  </header>
+
+  <main id="main" class="main" tabindex="-1">
+    <p class="loading">Loading your admin page…</p>
+    <noscript><p class="notice notice-warn">Please turn on JavaScript to use the admin page.</p></noscript>
+  </main>
+
+  <!-- Saved / error messages appear here -->
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+</body>
+</html>
