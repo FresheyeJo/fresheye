@@ -20,21 +20,24 @@
   <div id="banner" class="banner" role="alert" hidden></div>
 
   <header class="top" id="top">
+    <h1 class="visually-hidden">Fresheye admin page</h1>
     <div class="top-in">
       <a class="brand" href="/admin/">
         <img class="brand-icon" id="brand-icon" src="/images/brand/icon-dark.svg" alt="" width="32" height="32">
         <span class="brand-name">Fresheye</span>
         <span class="brand-sub">Admin</span>
       </a>
-      <span id="dirty" class="dirty-pill" role="status" hidden></span>
       <div class="top-actions">
-        <a class="btn btn-small" href="/" target="_blank" rel="noopener">View site</a>
+        <a class="btn btn-small" href="/" target="_blank" rel="noopener" aria-label="View site (opens in a new tab)">View site</a>
         <a class="btn btn-small btn-ghost" href="/cdn-cgi/access/logout">Sign out</a>
       </div>
       <p id="who" class="who"></p>
     </div>
+    <!-- On a phone only this row stays at the top while scrolling. -->
     <nav id="tabs" class="tabs" aria-label="Admin sections" hidden>
       <div id="tablist" class="tablist" role="tablist"></div>
+      <!-- "Unsaved: …" — pressing it goes to the Save button of that part -->
+      <button type="button" id="dirty" class="dirty-pill" hidden></button>
     </nav>
   </header>
 
@@ -43,7 +46,10 @@
     <noscript><p class="notice notice-warn">Please turn on JavaScript to use the admin page.</p></noscript>
   </main>
 
-  <!-- Saved / error messages appear here -->
-  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <!-- Saved / error messages appear here (errors in the second box, read out at once by screen readers) -->
+  <div class="toasts">
+    <div id="toasts" class="toast-stack" aria-live="polite"></div>
+    <div id="alerts" class="toast-stack" aria-live="assertive"></div>
+  </div>
 </body>
 </html>

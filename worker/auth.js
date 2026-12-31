@@ -161,7 +161,9 @@ export async function checkAdmin(request, env) {
 
     // Test keys are only ever used on this computer (127.0.0.1 / localhost).
     const url = new URL(request.url);
-    const testJwks = isLocalHost(url) && typeof env.ACCESS_TEST_JWKS === "string" && env.ACCESS_TEST_JWKS.trim()
+    // …and only together with the made-up test team, so they can never unlock the real one.
+    const testJwks = isLocalHost(url) && origin === "https://fresheye-test.cloudflareaccess.com" &&
+      typeof env.ACCESS_TEST_JWKS === "string" && env.ACCESS_TEST_JWKS.trim()
       ? env.ACCESS_TEST_JWKS.trim()
       : null;
 

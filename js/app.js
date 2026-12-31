@@ -34,7 +34,7 @@
   // and plain relative paths (no "scheme:", no "//", no "..").
   function safeUrl(url, isSrc) {
     const u = str(url).trim();
-    if (!u) return "";
+    if (!u || /[\u0000-\u0020\u007f\\]/.test(u)) return "";
     if (/^https:\/\//i.test(u)) {
       try { return new URL(u).protocol === "https:" ? u : ""; } catch (e) { return ""; }
     }
@@ -99,25 +99,28 @@
   }
   function clear(el) { while (el && el.firstChild) el.removeChild(el.firstChild); return el; }
 
-  // Texts this page needs that may be missing from older saved settings (English and Arabic).
+  // Texts added in Phase 4 that older copies of data/config.js (and saved settings) may not have yet
+  // (English and Arabic). Saved settings and data/config.js always win: these are only used when a
+  // key is missing there. The lead copies them into config.js (see project/work/p4/public-new-keys.md).
   const EXTRA_TEXTS = {
-    "planner.none": { en: "None", ar: "بدون" },
-    "planner.pickDate": { en: "Please choose a date first.", ar: "اختار التاريخ أولًا." },
-    "planner.closedDay": { en: "We're closed on this day. Please choose another date.", ar: "نحن مغلقون في هذا اليوم. اختر تاريخًا آخر." },
-    "planner.kidsMinus": { en: "One kid less", ar: "طفل أقل" },
-    "planner.kidsPlus": { en: "One kid more", ar: "طفل زيادة" },
-    "reviews.photo": { en: "Photo from {name}", ar: "صورة من {name}" },
-    "reviews.guest": { en: "Guest", ar: "زائر" },
-    "form.starsNeeded": { en: "Please choose a star rating.", ar: "اختار عدد النجوم من فضلك." },
-    "form.textNeeded": { en: "Please write a few words about your visit.", ar: "اكتب كم كلمة عن زيارتك من فضلك." },
-    "form.contactFound": { en: "Please remove phone numbers and email addresses before sending.", ar: "يرجى حذف أرقام الهواتف والبريد الإلكتروني قبل الإرسال." },
-    "form.check": { en: "Please complete the quick check below.", ar: "يرجى إكمال التحقق السريع أدناه." },
-    "form.photoError": { en: "This photo couldn't be used. Please try another one.", ar: "تعذّر استخدام هذه الصورة. جرّب صورة أخرى." },
-    "form.offline": { en: "Reviews can only be sent from the live website.", ar: "يمكن إرسال التقييمات من الموقع المباشر فقط." },
-    "game.fullscreen": { en: "View full screen", ar: "عرض بملء الشاشة" },
-    "game.prices": { en: "Prices", ar: "الأسعار" },
-    "game.noMedia": { en: "Photos coming soon", ar: "الصور قريبًا" },
-    "party.poster.title": { en: "Birthday party poster", ar: "بوستر حفلات أعياد الميلاد" }
+    "a11y.hero": { en: "Game showcase", ar: "عرض الألعاب" },
+    "a11y.heroRole": { en: "scroll showcase", ar: "عرض بالتمرير" },
+    "a11y.slide": { en: "slide", ar: "شريحة" },
+    "a11y.trust": { en: "Why Fresheye", ar: "لماذا فرش آي" },
+    "a11y.mainNav": { en: "Main", ar: "القائمة الرئيسية" },
+    "a11y.footerNav": { en: "Footer", ar: "روابط الموقع" },
+    "games.count": { en: "Games shown: {n}", ar: "الألعاب المعروضة: {n}" },
+    "planner.dateRange": { en: "Please choose a date from today up to one year ahead.", ar: "يُرجى اختيار تاريخ بين اليوم وسنة من الآن." },
+    "planner.noTimes": {
+      en: "There are no party times on this day (parties must end by {time}). Please choose another date.",
+      ar: "لا توجد أوقات متاحة للحفلات في هذا اليوم (يجب أن تنتهي الحفلة بحلول الساعة {time}). يُرجى اختيار تاريخ آخر."
+    },
+    "planner.noTimesShort": { en: "No party times", ar: "لا توجد أوقات متاحة" },
+    "form.photoTooBig": { en: "This photo is too big. Please try a smaller one.", ar: "الصورة كبيرة جدًا. يُرجى تجربة صورة أصغر." },
+    "form.checkFailed": { en: "The security check didn't pass. Please try again.", ar: "لم ينجح التحقق الأمني. يُرجى المحاولة مرة أخرى." },
+    "form.closed": { en: "Reviews can't be sent right now. Please try again later.", ar: "لا يمكن إرسال التقييمات حاليًا. يُرجى المحاولة لاحقًا." },
+    "share.link": { en: "Link to this game", ar: "رابط هذه اللعبة" },
+    "share.whatsapp": { en: "Share on WhatsApp", ar: "شارك على واتساب" }
   };
 
   /* ---------------------------------------------------------------------------
@@ -162,10 +165,12 @@
   const S = DATA.settings;
 
   let LANG = root.lang === "ar" ? "ar" : "en";
+  // Pick the current language; if that is empty use English, and if English is empty too, Arabic.
   function L(l10n) {
     if (typeof l10n === "string") return l10n;
     if (!isObj(l10n)) return "";
-    return str(l10n[LANG]).trim() ? str(l10n[LANG]) : str(l10n.en);
+    if (str(l10n[LANG]).trim()) return str(l10n[LANG]);
+    return str(l10n.en).trim() ? str(l10n.en) : str(l10n.ar);
   }
   function fill(s, vars) {
     if (!vars) return s;
@@ -268,6 +273,19 @@
     } catch (e) { return dateStr; }
   }
 
+  // Party limits from the settings: the "must end by" time in minutes ("00:00" = midnight at
+  // the end of the day) and the longest party in hours (30 minutes to 12 hours).
+  function partyEnd() {
+    const m = toMin(S.party.latestEnd);
+    if (!isFinite(m)) return 18 * 60;
+    return m === 0 ? 24 * 60 : m;
+  }
+  function partyHours() { return clamp((isNum(S.party.maxHours) ? S.party.maxHours : 2) * 60, 30, 720) / 60; }
+  // Values for {time} and {hours} in party rules, FAQ texts and the planner hint
+  function partyVars() { return { time: fmtClose(partyEnd()), hours: numFmt.format(partyHours()) }; }
+  // A text from the settings with {time} and {hours} filled in
+  function Lp(l10n) { return fill(L(l10n), partyVars()); }
+
   /* ---------------------------------------------------------------------------
      Icons (simple line drawings, drawn as SVG)
   --------------------------------------------------------------------------- */
@@ -346,7 +364,16 @@
     img.src = PLACEHOLDER;
     img.classList.add("is-placeholder");
   }
-  // Picture element from a Media item: lazy, srcset (640 px thumb + full size), placeholder on error
+  // The srcset of a photo: the small copy (long side 1280 px) and the full photo, each with its real
+  // width. The Worker's <link rel="preload"> for the first hero photo builds exactly the same text.
+  function srcsetFor(m, url) {
+    const known = isNum(m.w) && isNum(m.h) && m.w > 0 && m.h > 0;
+    const tw = known ? Math.round(m.w * Math.min(1, 1280 / Math.max(m.w, m.h))) : 720;
+    const w = isNum(m.w) && m.w > 0 ? Math.round(m.w) : 1600;
+    return tw < w ? mediaUrl(m.thumb) + " " + tw + "w, " + url + " " + w + "w" : url + " " + w + "w";
+  }
+  // Picture element from a Media item: lazy, srcset (small copy + full size), placeholder on error.
+  // opts: {sizes, eager, alt, className, priority: "high"}
   function img(media, opts) {
     const o = opts || {};
     const m = isObj(media) ? media : {};
@@ -356,14 +383,16 @@
       alt: o.alt !== undefined && o.alt !== null ? o.alt : L(m.alt),
       decoding: "async",
       loading: o.eager ? "eager" : "lazy",
+      fetchpriority: o.priority || null,
       class: o.className || null
     });
     if (url === PLACEHOLDER) el.classList.add("is-placeholder");
     const thumb = m.type === "video" ? null : m.thumb;
     if (url !== PLACEHOLDER && isRealMedia(thumb) && !/\.svg$/.test(url)) {
-      const w = isNum(m.w) && m.w > 640 ? Math.round(m.w) : 1600;
-      el.setAttribute("srcset", mediaUrl(thumb) + " 640w, " + url + " " + w + "w");
+      // sizes first: the browser may pick a file the moment srcset is set (without sizes it would
+      // assume the full screen width and download the big photo too)
       el.setAttribute("sizes", o.sizes || "(min-width: 1100px) 360px, (min-width: 640px) 50vw, 100vw");
+      el.setAttribute("srcset", srcsetFor(m, url));
     }
     if (isNum(m.w) && isNum(m.h) && m.w > 0 && m.h > 0) { el.width = Math.round(m.w); el.height = Math.round(m.h); }
     el.addEventListener("error", onImgError);
@@ -401,14 +430,53 @@
   const mqHover = window.matchMedia ? window.matchMedia("(hover: hover) and (pointer: fine)") : null;
   function reducedMotion() { return !!(mqReduce && mqReduce.matches); }
 
+  // A long smooth scroll across the scroll hero (menu links, "Skip intro", the logo) is a "jump":
+  // while it runs, the hero doesn't download the photo of every level it flies past.
+  // The jump ends when the scrolling stops (or after 4 seconds at most).
+  let jumping = false, jumpIdle = 0, jumpCap = 0;
+  const jumpEndFns = [];
+  function endJump() {
+    if (!jumping) return;
+    jumping = false;
+    clearTimeout(jumpIdle);
+    clearTimeout(jumpCap);
+    window.removeEventListener("scroll", onJumpScroll);
+    jumpEndFns.slice().forEach(function (fn) { try { fn(); } catch (e) { console.error(e); } });
+  }
+  function onJumpScroll() { clearTimeout(jumpIdle); jumpIdle = setTimeout(endJump, 200); }
+  function startJump() {
+    if (!jumping) { jumping = true; window.addEventListener("scroll", onJumpScroll, { passive: true }); }
+    clearTimeout(jumpIdle);
+    clearTimeout(jumpCap);
+    jumpIdle = setTimeout(endJump, 500);
+    jumpCap = setTimeout(endJump, 4000);
+  }
+  if ("onscrollend" in window) window.addEventListener("scrollend", endJump);
+
+  // Scroll the page to y: smooth unless reduced motion
+  function scrollPageTo(y) {
+    const top = Math.max(0, Math.round(y));
+    const smooth = !reducedMotion();
+    const hero = smooth ? doc.getElementById("hero") : null;
+    if (hero && hero.offsetHeight) {
+      const from = window.pageYOffset, vh = window.innerHeight || 800;
+      const r = hero.getBoundingClientRect();
+      const hTop = r.top + from, hEnd = hTop + r.height - vh;
+      if (Math.abs(top - from) > vh && Math.max(from, top) > hTop && Math.min(from, top) < hEnd) startJump();
+    }
+    window.scrollTo({ top: top, behavior: smooth ? "smooth" : "auto" });
+  }
+
   // Scroll to a section, below the sticky header
   function scrollToId(id, focus) {
-    const el = doc.getElementById(id);
-    if (!el) return;
+    let el = doc.getElementById(id);
+    // A section with nothing to show is hidden: go to the next one that is shown
+    while (el && el.hidden && el.nextElementSibling && el.nextElementSibling.tagName === "SECTION") el = el.nextElementSibling;
+    if (!el || el.hidden) return;
     const header = $(".fe-header");
     const off = header ? header.getBoundingClientRect().height : 64;
     const y = el.getBoundingClientRect().top + window.pageYOffset - off + 1;
-    window.scrollTo({ top: Math.max(0, Math.round(y)), behavior: reducedMotion() ? "auto" : "smooth" });
+    scrollPageTo(y);
     if (focus !== false) {
       if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
       try { el.focus({ preventScroll: true }); } catch (e) { /* old browser */ }
@@ -436,8 +504,23 @@
     { id: "contact", key: "nav.contact" }
   ];
   let menuOpen = false;
+  // Only sections that have something to show get a menu link
+  function sectionOn(id) {
+    if (id === "games") return DATA.games.length > 0;
+    if (id === "parties") return partiesOn();
+    if (id === "reviews") return S.features.showReviews !== false;
+    if (id === "faq") return faqItems().length > 0;
+    return true;
+  }
   function navItems() {
-    return NAV.filter(function (n) { return n.id !== "reviews" || S.features.showReviews !== false; });
+    return NAV.filter(function (n) { return sectionOn(n.id); });
+  }
+  // The language button: "Change language: عربي" for screen readers, only "عربي" on screen
+  function langButton(cls) {
+    return h("button", { class: "fe-lang" + (cls ? " " + cls : ""), type: "button", "data-action": "lang" }, [
+      h("span", { class: "fe-sr", text: t("a11y.langToggle") + ": " }),
+      h("span", { lang: LANG === "en" ? "ar" : "en", text: t("lang.switchTo") })
+    ]);
   }
   function renderHeader() {
     const logoLink = $(".fe-header__logo");
@@ -450,10 +533,17 @@
         if (want !== PLACEHOLDER && li.getAttribute("src") !== want) li.src = want;
         li.alt = L(S.brand.fullName) || "Fresheye";
       }
+      // Very narrow phones: the brand icon (the logo's box) instead of the whole logo
+      const small = $("source", logoLink);
+      if (small) {
+        const icon = mediaUrl(S.brand.icon);
+        if (icon === PLACEHOLDER) small.remove();
+        else if (small.getAttribute("srcset") !== icon) small.setAttribute("srcset", icon);
+      }
     }
     const nav = clear($("#fe-nav"));
     if (nav) {
-      nav.setAttribute("aria-label", t("a11y.menu"));
+      nav.setAttribute("aria-label", t("a11y.mainNav"));
       nav.appendChild(h("ul", { class: "fe-nav__list", id: "fe-nav-list" }, navItems().map(function (n) {
         return h("li", null, h("a", { class: "fe-nav__link", href: "#" + n.id, "data-scroll": n.id, text: t(n.key) }));
       })));
@@ -461,9 +551,10 @@
     const actions = clear($("#fe-header-actions"));
     if (actions) {
       append(actions, [
-        h("button", { class: "fe-lang", type: "button", lang: LANG === "en" ? "ar" : "en",
-          "aria-label": t("a11y.langToggle") + ": " + t("lang.switchTo"), "data-action": "lang", text: t("lang.switchTo") }),
-        h("a", { class: "fe-btn fe-btn--primary fe-btn--sm fe-header__book", href: "#book", "data-scroll": "book", text: t("header.book") }),
+        langButton(),
+        // The label sits in its own span so a long one can end in "…" instead of pushing out of the bar
+        h("a", { class: "fe-btn fe-btn--primary fe-btn--sm fe-header__book", href: "#book", "data-scroll": "book" },
+          h("span", { class: "fe-header__booktxt", text: t("header.book") })),
         h("button", { class: "fe-menu-btn", type: "button", "aria-expanded": menuOpen ? "true" : "false",
           "aria-controls": "fe-nav", "aria-label": t("a11y.menu"), "data-action": "menu" }, [
           h("span", { class: "fe-menu-btn__bars", "aria-hidden": "true" }, [h("i"), h("i"), h("i")])
@@ -473,7 +564,10 @@
     const skip = $(".fe-skip");
     if (skip) skip.textContent = t("a11y.skip");
     const hero = $("#hero");
-    if (hero) hero.setAttribute("aria-label", t("games.title"));
+    if (hero) {
+      hero.setAttribute("aria-label", t("a11y.hero"));
+      hero.setAttribute("aria-roledescription", t("a11y.heroRole"));
+    }
   }
   function setMenu(open) {
     menuOpen = !!open;
@@ -530,7 +624,8 @@
 
   // Switch language without reloading: update lang/dir, title, every section and the hero
   const langListeners = [];
-  function setLang(next) {
+  // focusSel: the language button to give keyboard focus back to after the page is rebuilt
+  function setLang(next, focusSel) {
     if (next !== "en" && next !== "ar") return;
     if (next === LANG) return;
     LANG = next;
@@ -547,6 +642,8 @@
     langListeners.slice().forEach(function (fn) { try { fn(next); } catch (e) { console.error(e); } });
     startHero();
     window.scrollTo(0, y);
+    const again = focusSel ? $(focusSel) : null;
+    if (again) { try { again.focus({ preventScroll: true }); } catch (e) { /* old browser */ } }
   }
   function updateMeta() {
     const title = L(S.seo.title) || L(S.brand.fullName) || "Fresheye";
@@ -568,7 +665,7 @@
     if (!box) return;
     const items = S.trust.filter(function (x) { return isObj(x) && L(x.text); });
     box.hidden = !items.length;
-    box.setAttribute("aria-label", L(S.brand.name) || "Fresheye");
+    box.setAttribute("aria-label", t("a11y.trust"));
     append(box, h("ul", { class: "fe-trust__list fe-wrap" }, items.map(function (x, i) {
       return h("li", { class: "fe-trust__item fe-reveal", style: { "--i": i } }, [
         h("span", { class: "fe-trust__icon" + (i % 2 ? " is-magenta" : "") }, icon(ICONS[x.icon] ? x.icon : "star")),
@@ -602,7 +699,15 @@
     // Extras (not required by the contract, handy for the hero)
     icon: icon,
     logoMark: logoMark,
-    money: money
+    money: money,
+    // Long smooth scrolls ("jumps"): startJump() before one, jumping() while it runs,
+    // onJumpEnd(fn) when it is over (returns a function that stops listening)
+    startJump: startJump,
+    jumping: function () { return jumping; },
+    onJumpEnd: function (fn) {
+      if (typeof fn === "function") jumpEndFns.push(fn);
+      return function () { const i = jumpEndFns.indexOf(fn); if (i >= 0) jumpEndFns.splice(i, 1); };
+    }
   };
 
   /* ---------------------------------------------------------------------------
@@ -632,7 +737,9 @@ function initHero(FE) {
   const DRIFT = 0.12;        // a little steady turning, so the box always answers your scrolling
   const SMOOTH_MS = 60;      // gentle smoothing so mouse-wheel steps look fluid
   const FLOOR_CELL = 56;     // size of the glowing floor grid squares (px, must match the CSS)
-  const IMG_SIZES = "(min-width: 760px) 34vw, 64vw";
+  // How wide a box side is on screen. The Worker's <link rel="preload" imagesizes> for the first
+  // photo uses exactly this text, so the browser picks the same file for both.
+  const IMG_SIZES = "(min-width: 760px) 34vw, 60vw";
   const PLACEHOLDER = "images/placeholder.svg";
 
   const h = FE.h;
@@ -711,11 +818,15 @@ function initHero(FE) {
     const g = gamesById[id];
     if (!g || used[id] || g.visible === false || levels.length >= MAX_LEVELS - 1) return;
     used[id] = true;
+    // A game that is closed or coming soon stays in the hero, shows its badge and has no Book button
+    const badges = Array.isArray(g.badges) ? g.badges : [];
+    const off = badges.indexOf("closed") !== -1 ? "closed" : badges.indexOf("soon") !== -1 ? "soon" : "";
     levels.push({
       kind: "game",
       id: g.id,
       name: FE.L(g.name) || g.id,
       kicker: tx("hero.kicker", null, "Only at Fresheye"),
+      off: off,
       line: FE.L(g.short),
       price: FE.priceText(Array.isArray(g.prices) ? g.prices : []),
       media: gameMedia(g)
@@ -735,7 +846,9 @@ function initHero(FE) {
     media: asImage(fin.image, partyPool) || firstImage(partyPool)
   });
   const N = levels.length;
-  const tagline = FE.L((settings.brand || {}).tagline);
+  // The page's main heading: the tagline, or the centre's name if there is no tagline
+  const tagline = FE.L((settings.brand || {}).tagline) || FE.L((settings.brand || {}).fullName) ||
+    FE.L((settings.brand || {}).name) || "Fresheye";
   const brandIcon = (settings.brand || {}).icon || "images/brand/icon-dark.svg";
 
   /* ---------- build the DOM ---------- */
@@ -796,14 +909,16 @@ function initHero(FE) {
 
   function buildLevel(lv, j) {
     const nameId = "fe-hero-name-" + (j + 1);
-    const kicker = lv.kicker && j > 0 ? el("p", "fe-hero__kicker", { text: lv.kicker }) : null;
+    // A closed / coming-soon game shows that badge where the small line above the name usually is
+    const kicker = lv.off ? el("p", "fe-hero__chip fe-hero__chip--" + lv.off, { text: tx("badge." + lv.off, null, lv.off === "soon" ? "Coming soon" : "Temporarily closed") })
+      : lv.kicker && j > 0 ? el("p", "fe-hero__kicker", { text: lv.kicker }) : null;
     const name = el("h2", "fe-hero__name", { id: nameId, text: lv.name });
     const line = lv.line ? el("p", "fe-hero__line", { text: lv.line }) : null;
     const price = lv.price ? el("p", "fe-hero__price", { text: lv.price }) : null;
     let buttons;
     if (lv.kind === "game") {
       buttons = [
-        el("a", "fe-hero__btn fe-hero__btn--book", {
+        lv.off ? null : el("a", "fe-hero__btn fe-hero__btn--book", {
           href: FE.waLink(FE.t("wa.game", { game: lv.name })),
           target: "_blank",
           rel: "noopener",
@@ -816,7 +931,7 @@ function initHero(FE) {
           text: tx("hero.details", null, "Details"),
           on: { click: () => FE.openGame(lv.id) }
         })
-      ];
+      ].filter(Boolean);
     } else {
       buttons = [el("button", "fe-hero__btn fe-hero__btn--book", {
         type: "button",
@@ -840,6 +955,8 @@ function initHero(FE) {
   /* ---------- face content (photos are recycled onto the 4 sides) ---------- */
   const nodes = [];       // one art node per level, made when first needed
   let ahead = document.readyState === "complete";   // may we load photos beyond level 1 yet?
+  let aheadTimer = 0;     // waits a moment after the first photo before loading the next ones
+  let jumpTarget = -1;    // the level a long jump goes to (only its photo loads on the way)
 
   function placeholderNode(lv) {
     return el("div", "fe-hero__ph", null, [el("span", "fe-hero__phname", { text: lv.name })]);
@@ -855,18 +972,14 @@ function initHero(FE) {
   }
   function makeImg(L) {
     const lv = levels[L];
-    let img;
+    // The first photo is the most important one: it loads at once with high priority, and asks for
+    // exactly what the Worker's <link rel="preload"> asks for (same srcset and sizes).
+    const img = FE.img(lv.media, { sizes: IMG_SIZES, eager: true, alt: "", priority: L === 0 ? "high" : null });
     if (L === 0) {
-      // The first photo is the most important one: load it at once, without srcset,
-      // so it matches the <link rel="preload"> the Worker adds for it.
-      img = FE.img(lv.media, { eager: true, alt: "" });
-      img.removeAttribute("srcset");
-      img.removeAttribute("sizes");
-      img.setAttribute("fetchpriority", "high");
-      img.addEventListener("load", goAhead, { once: true });
-      img.addEventListener("error", goAhead, { once: true });
-    } else {
-      img = FE.img(lv.media, { sizes: IMG_SIZES, eager: true, alt: "" });
+      // Once it has arrived (or failed), get the next levels' photos ready too
+      const next = () => { if (!aheadTimer && !destroyed) aheadTimer = setTimeout(goAhead, 600); };
+      img.addEventListener("load", next, { once: true });
+      img.addEventListener("error", next, { once: true });
     }
     img.alt = "";
     img.loading = "eager";
@@ -879,7 +992,9 @@ function initHero(FE) {
     if (L < 0 || L >= N) return face.brand || (face.brand = brandNode());
     let node = nodes[L];
     if (!node) node = nodes[L] = el("div", "fe-hero__art", null, [placeholderNode(levels[L])]);
-    if (levels[L].media && !node.feImg && (L === 0 || ahead)) {
+    // During a long jump only the level we jump to gets its photo (see FE.startJump)
+    const jumpingPast = FE.jumping && FE.jumping() && L !== jumpTarget;
+    if (levels[L].media && !node.feImg && (L === 0 || ahead) && (L === 0 || !jumpingPast)) {
       node.feImg = makeImg(L);
       node.appendChild(node.feImg);
     }
@@ -1097,14 +1212,20 @@ function initHero(FE) {
 
   /* ---------- scroll loop: one passive listener + requestAnimationFrame ---------- */
   let raf = 0, cur = -1, lastT = 0, inView = true, destroyed = false;
+  // Where the hero's top edge is on screen. Measured in the scroll event, before the browser starts this
+  // frame's style work, so the frame itself never forces a style or layout update. null = measure in the frame.
+  let topNow = null;
+  // Phones and tablets scroll smoothly by themselves: follow the finger at once, no extra smoothing
+  const TOUCH = !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
   function schedule() { if (!raf && !destroyed) raf = requestAnimationFrame(frame); }
   function frame(now) {
     raf = 0;
     if (destroyed) return;
     // read once…
-    const top = root.getBoundingClientRect().top;
+    const top = topNow !== null ? topNow : root.getBoundingClientRect().top;
+    topNow = top;
     const target = N > 1 ? clamp((stickyTop - top) / stepPx, 0, N - 1) : 0;
-    if (cur < 0 || flat) {
+    if (cur < 0 || flat || TOUCH) {
       cur = target;
     } else {
       const dt = lastT ? Math.min(64, Math.max(1, now - lastT)) : 16;
@@ -1116,18 +1237,51 @@ function initHero(FE) {
     render(cur);
     if (cur !== target) schedule();
   }
-  function onScroll() { if (inView) schedule(); }
+  function onScroll() {
+    if (!inView) { topNow = null; return; }
+    topNow = root.getBoundingClientRect().top;
+    schedule();
+  }
   let resizeRaf = 0;
   function onResize() {
     if (resizeRaf || destroyed) return;
-    resizeRaf = requestAnimationFrame(() => { resizeRaf = 0; layout(); cur = -1; schedule(); });
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      // Which level are we on now? (in levels, with the old step length)
+      const before = stepPx;
+      const p = N > 1 ? (stickyTop - root.getBoundingClientRect().top) / before : 0;
+      layout();
+      // Turning the phone changes how far one level is: scroll so we stay on the same level
+      if (N > 1 && p > 0.02 && p < N - 1.02 && Math.abs(stepPx - before) > 1) {
+        const y = window.pageYOffset + root.getBoundingClientRect().top - stickyTop + p * stepPx;
+        window.scrollTo(0, Math.round(y));
+      }
+      cur = -1;
+      topNow = null;
+      schedule();
+    });
   }
+  // After a long jump, load the photos for wherever we landed (only if the hero is on screen)
+  const offJumpEnd = FE.onJumpEnd ? FE.onJumpEnd(() => {
+    jumpTarget = -1;
+    if (destroyed) return;
+    faces.forEach((f) => { f.stale = true; });
+    if (inView) schedule();
+  }) : null;
 
   /* ---------- buttons and keys ---------- */
   function jumpTo(j) {
     const top = root.getBoundingClientRect().top;
     const y = (window.pageYOffset || document.documentElement.scrollTop) + top - stickyTop + j * stepPx;
-    window.scrollTo({ top: Math.ceil(y), behavior: FE.reducedMotion() ? "auto" : "smooth" });
+    const smooth = !FE.reducedMotion();
+    if (smooth && FE.startJump && Math.abs(j - active) > 1) {
+      // Flying past several levels: don't load their photos, only the one we go to (starting now)
+      FE.startJump();
+      jumpTarget = j;
+      goAhead();
+      contentFor(j, null);
+    }
+    window.scrollTo({ top: Math.ceil(y), behavior: smooth ? "smooth" : "auto" });
   }
   function onSkip(e) {
     e.preventDefault();
@@ -1173,6 +1327,7 @@ function initHero(FE) {
     });
     layout();
     cur = -1;
+    topNow = null;
     schedule();
   }
 
@@ -1195,19 +1350,21 @@ function initHero(FE) {
     ro = new ResizeObserver(onResize);
     ro.observe(stage);
     ro.observe(scene);
+    // the announcement bar above the hero can change height (or be closed): measure again
+    const above = document.getElementById("announce");
+    if (above) ro.observe(above);
   }
   if (window.IntersectionObserver) {
     io = new IntersectionObserver((entries) => {
       inView = entries[entries.length - 1].isIntersecting;
       root.classList.toggle("is-live", inView);   // turns on will-change only while the hero is on screen
-      if (inView) { cur = -1; schedule(); }
+      if (inView) { cur = -1; topNow = null; schedule(); }
     }, { rootMargin: "120px 0px" });
     io.observe(root);
   } else {
     root.classList.add("is-live");
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(onResize, () => {});
-  const aheadTimer = setTimeout(goAhead, 2500);
   if (!levels[0].media) goAhead();
 
   return {
@@ -1217,6 +1374,7 @@ function initHero(FE) {
       if (resizeRaf) cancelAnimationFrame(resizeRaf);
       clearTimeout(liveTimer);
       clearTimeout(aheadTimer);
+      if (offJumpEnd) offJumpEnd();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("orientationchange", onResize);
@@ -1301,6 +1459,8 @@ function initHero(FE) {
     const box = clear($('[data-fe="games"]'));
     if (!box) return;
     const games = DATA.games;
+    const section = $("#games");
+    if (section) section.hidden = !games.length;   // no games: no empty section
     const cats = CATS.filter(function (c) { return games.some(function (g) { return g.category === c; }); });
     if (cats.indexOf(gameFilter) === -1) gameFilter = "all";
     const filters = cats.length > 1 ? h("div", { class: "fe-filters fe-reveal", role: "group", "aria-label": t("games.title") },
@@ -1315,6 +1475,8 @@ function initHero(FE) {
     append(box, [
       sectionHead("games", "games.title", "games.subtitle"),
       filters,
+      // Tells screen readers how many games a filter shows
+      filters ? h("p", { class: "fe-sr", id: "fe-games-count", "aria-live": "polite" }) : null,
       h("div", { class: "fe-grid fe-games__grid", id: "fe-games-grid" }, games.map(gameCard))
     ]);
     applyFilter(false);
@@ -1329,6 +1491,8 @@ function initHero(FE) {
       if (on) { card.style.setProperty("--i", String(shown % 6)); shown++; }
     });
     $$(".fe-chip[data-filter]").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-filter") === gameFilter ? "true" : "false"); });
+    const count = $("#fe-games-count");
+    if (count && animate) count.textContent = t("games.count", { n: shown });
     if (animate && !reducedMotion()) {
       grid.classList.remove("is-shuffle");
       void grid.offsetWidth;   // restart the little entrance animation
@@ -1374,9 +1538,10 @@ function initHero(FE) {
     const g = gameById(id);
     return (g ? L(g.name) + " · " : "") + (L(S.brand.name) || "Fresheye");
   }
+  // Things Tab can reach inside a popup: shown on screen and not taken out of the Tab order
   function focusables(el) {
     return $$('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), video[controls], iframe, [tabindex]:not([tabindex="-1"])', el)
-      .filter(function (x) { return x.offsetParent !== null || x === doc.activeElement; });
+      .filter(function (x) { return x.tabIndex >= 0 && x.offsetParent !== null; });
   }
   function setInert(on) {
     Array.prototype.forEach.call(doc.body.children, function (el) {
@@ -1424,14 +1589,25 @@ function initHero(FE) {
     m.el.classList.remove("is-open");
     m.el.classList.add("is-closing");
     setTimeout(function () { if (m.el.parentNode) m.el.parentNode.removeChild(m.el); }, reducedMotion() ? 0 : 220);
-    if (!silent && m.pushed) { m.closingByBack = true; history.back(); }
-    const back = m.opener && doc.contains(m.opener) ? m.opener : $("#main");
-    if (back) { try { back.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+    const steps = (m.pushed ? 1 : 0) + (m.lightboxPushed ? 1 : 0);
+    if (!silent && steps) { m.closingByBack = true; history.go(-steps); }
+    // Keyboard focus goes back to what opened the popup. If the page was opened on /g/<id>
+    // (nothing opened it), it goes to that game's card, else to the main content.
+    const tries = [m.opener && m.opener !== doc.body && doc.contains(m.opener) ? m.opener : null,
+      m.gameId ? $('.fe-card__open[data-game="' + m.gameId + '"]') : null, $("#main")];
+    for (let i = 0; i < tries.length; i++) {
+      const el = tries[i];
+      if (!el) continue;
+      try { el.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+      if (doc.activeElement === el) break;
+    }
   }
   // Close button / backdrop / Esc
   function requestClose() {
     if (!activeModal) return;
-    if (activeModal.el.classList.contains("is-lightbox")) { setLightbox(activeModal.el, false); return; }
+    // A game photo shown full screen: first go back to the game popup.
+    // A single picture (poster, review photo) closes at once.
+    if (activeModal.kind !== "picture" && activeModal.el.classList.contains("is-lightbox")) { exitLightbox(activeModal.el); return; }
     if (activeModal.kind === "game" && !activeModal.pushed) {
       // The page was opened on /g/<id>: go to the home address instead of leaving the site
       try { history.replaceState(null, "", homeUrl()); } catch (e) { /* ignore */ }
@@ -1475,13 +1651,13 @@ function initHero(FE) {
     const total = items.length;
     const slides = items.map(function (m, i) {
       const label = m.type === "video" ? t("game.video") : t("game.photo", { n: i + 1, total: total });
-      return h("div", { class: "fe-gallery__slide", role: "group", "aria-roledescription": "slide", "aria-label": label, "data-i": i },
+      return h("div", { class: "fe-gallery__slide", role: "group", "aria-roledescription": t("a11y.slide"), "aria-label": label, "data-i": i, "data-kind": m.type },
         m.type === "video" ? videoEl(m, name)
-          : h("button", { class: "fe-gallery__zoom", type: "button", "data-action": "lightbox", "aria-label": t("game.fullscreen") + " · " + label },
+          : h("button", { class: "fe-gallery__zoom", type: "button", "data-action": "lightbox", "aria-label": t("game.fullscreen") + ": " + (L(m.alt) || name) },
               img(m, { alt: L(m.alt) || name, eager: i === 0, sizes: "(min-width: 980px) 920px, 100vw" })));
     });
     const track = h("div", { class: "fe-gallery__track" }, slides);
-    const counter = h("p", { class: "fe-gallery__count", "aria-live": "polite", text: total > 1 ? t("game.photo", { n: 1, total: total }) : "" });
+    const counter = h("p", { class: "fe-gallery__count", "aria-live": "polite", text: total > 1 ? countText(items[0].type === "video", 0, total) : "" });
     const dots = total > 1 ? h("div", { class: "fe-gallery__dots", "aria-hidden": "true" }, items.map(function (m, i) {
       return h("button", { class: "fe-gallery__dot" + (i === 0 ? " is-on" : "") + (m.type === "video" ? " is-video" : ""), type: "button", tabindex: "-1", "data-goto": i });
     })) : null;
@@ -1492,6 +1668,7 @@ function initHero(FE) {
       h("button", { class: "fe-gallery__exit", type: "button", "aria-label": t("a11y.close"), "data-action": "lightbox-exit" }, icon("close")),
       h("div", { class: "fe-gallery__bar" }, [counter, dots])
     ]);
+    setSlideFocus(g, 0);
     let raf = 0;
     track.addEventListener("scroll", function () {
       if (raf) return;
@@ -1517,14 +1694,31 @@ function initHero(FE) {
     const w = track.clientWidth || 1;
     return clamp(Math.round(Math.abs(track.scrollLeft) / w), 0, (+g.getAttribute("data-total") || 1) - 1);
   }
+  // "Photo 2 of 4", or "Video" when the slide is a video
+  function countText(isVideo, i, total) { return isVideo ? t("game.video") : t("game.photo", { n: i + 1, total: total }); }
+  // Only the slide on screen can be reached with Tab. If focus was on another slide, it follows.
+  function setSlideFocus(g, i) {
+    $$(".fe-gallery__slide", g).forEach(function (sl, k) {
+      const c = $(".fe-gallery__zoom, video", sl);
+      if (!c) return;
+      const had = doc.activeElement === c;
+      c.tabIndex = k === i ? 0 : -1;
+      if (had && k !== i) {
+        const next = $(".fe-gallery__zoom, video", $$(".fe-gallery__slide", g)[i]);
+        if (next) { try { next.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+      }
+    });
+  }
   function syncGallery(g) {
     const i = galleryIndex(g);
     if (String(i) === g.getAttribute("data-i")) return;
     g.setAttribute("data-i", String(i));
     const total = +g.getAttribute("data-total");
     const c = $(".fe-gallery__count", g);
-    if (c && total > 1) c.textContent = t("game.photo", { n: i + 1, total: total });
+    const slide = $$(".fe-gallery__slide", g)[i];
+    if (c && total > 1) c.textContent = countText(!!slide && slide.getAttribute("data-kind") === "video", i, total);
     $$(".fe-gallery__dot", g).forEach(function (d, k) { d.classList.toggle("is-on", k === i); });
+    setSlideFocus(g, i);
   }
   function galleryGo(g, i, instant) {
     const track = $(".fe-gallery__track", g);
@@ -1548,6 +1742,21 @@ function initHero(FE) {
     requestAnimationFrame(function () { galleryGo(g, i, true); });
     const target = on ? $(".fe-gallery__exit", g) : $(".fe-gallery__zoom", $$(".fe-gallery__slide", g)[i] || g);
     if (target) { try { target.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+  }
+  // Full-screen photos of a game are their own step in the browser history,
+  // so the phone's Back button leaves full screen first (not the whole popup)
+  function enterLightbox(modal) {
+    setLightbox(modal, true);
+    if (activeModal && activeModal.el === modal && activeModal.kind === "game" && !activeModal.lightboxPushed) {
+      try { history.pushState({ feModal: "game", feLightbox: true }, "", location.href); activeModal.lightboxPushed = true; } catch (e) { /* ignore */ }
+    }
+  }
+  function exitLightbox(modal) {
+    setLightbox(modal, false);
+    if (activeModal && activeModal.el === modal && activeModal.lightboxPushed) {
+      activeModal.lightboxPushed = false;
+      history.back();
+    }
   }
 
   function buildGamePopup(g) {
@@ -1613,39 +1822,77 @@ function initHero(FE) {
   // Show one picture (e.g. the party poster) full screen
   function openPicture(media, label) {
     const g = buildGallery([media], label);
-    const m = openModal(h("div", { class: "fe-pop fe-pop--picture" }, g), { kind: "picture", label: label, className: "fe-modal--picture" });
-    m.el.classList.add("is-lightbox");
-    return m;
+    // Opens straight in full screen, with keyboard focus on its close button
+    return openModal(h("div", { class: "fe-pop fe-pop--picture" }, g), {
+      kind: "picture", label: label, className: "fe-modal--picture is-lightbox", focus: $(".fe-gallery__exit", g)
+    });
   }
 
-  // Share a game: the phone's share sheet if there is one, otherwise copy the link
-  function shareGame(id) {
+  // Share a game: the phone's share sheet if there is one, otherwise copy the link.
+  // If copying fails too (e.g. inside the Instagram app), show the link and a WhatsApp share button.
+  function shareGame(id, btn) {
     const g = gameById(id);
     if (!g) return;
     const url = DATA.origin.replace(/\/+$/, "") + "/g/" + g.id;
+    const failed = function () { showShareBox(btn, url, L(g.name)); };
     if (navigator.share) {
       navigator.share({ title: L(g.name), text: L(g.short), url: url }).catch(function (e) {
-        if (!e || e.name !== "AbortError") copyText(url);
+        if (!e || e.name !== "AbortError") copyText(url, failed);
       });
-    } else copyText(url);
+    } else copyText(url, failed);
   }
-  function copyText(text) {
+  function copyText(text, onFail) {
     const done = function () { toast(t("toast.copied")); };
     if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(done, function () { legacyCopy(text); });
-    } else legacyCopy(text);
+      navigator.clipboard.writeText(text).then(done, function () { legacyCopy(text, onFail); });
+    } else legacyCopy(text, onFail);
   }
-  function legacyCopy(text) {
+  function legacyCopy(text, onFail) {
     const back = doc.activeElement;
-    const ta = h("textarea", { class: "fe-copy", readonly: true, "aria-hidden": "true" });
+    const ta = h("textarea", { class: "fe-copy", "aria-hidden": "true" });
     ta.value = text;
     (activeModal ? activeModal.el : doc.body).appendChild(ta);
-    ta.select();
+    const iOS = /iP(hone|od|ad)/.test(navigator.platform || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (iOS) {
+      // iPhones and iPads only copy from an editable field with a real text selection
+      ta.contentEditable = "true";
+      ta.readOnly = false;
+      const range = doc.createRange();
+      range.selectNodeContents(ta);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      ta.setSelectionRange(0, text.length);
+    } else {
+      ta.readOnly = true;
+      ta.select();
+    }
     let ok = false;
     try { ok = doc.execCommand("copy"); } catch (e) { ok = false; }
     ta.parentNode.removeChild(ta);
     if (back && back.focus) back.focus();
     toast(ok ? t("toast.copied") : t("toast.copyFailed"));
+    if (!ok && onFail) onFail();
+  }
+  // The link, ready to copy by hand, and a button that shares it on WhatsApp
+  function showShareBox(btn, url, name) {
+    const actions = btn && btn.closest ? btn.closest(".fe-pop__actions") : null;
+    if (!actions) return;
+    let box = $(".fe-share", actions.parentNode);
+    if (!box) {
+      const input = h("input", { class: "fe-input fe-share__url", id: "fe-share-url", type: "text", readonly: true, value: url, dir: "ltr" });
+      input.addEventListener("focus", function () { input.select(); });
+      box = h("div", { class: "fe-share" }, [
+        h("label", { class: "fe-label", for: "fe-share-url", text: t("share.link") }),
+        input,
+        h("a", { class: "fe-btn fe-btn--ghost", href: "https://wa.me/?text=" + encodeURIComponent((name ? name + " " : "") + url), target: "_blank", rel: "noopener" },
+          [icon("whatsapp"), t("share.whatsapp")])
+      ]);
+      actions.parentNode.insertBefore(box, actions);
+    }
+    const inp = $("input", box);
+    try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) { /* ignore */ }
+    box.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
   }
 
   /* ---------------------------------------------------------------------------
@@ -1669,23 +1916,31 @@ function initHero(FE) {
         h("span", { class: "fe-pkg__icon" }, icon(PKG_ICONS[i % PKG_ICONS.length])),
         badges.length ? h("div", { class: "fe-pkg__badges" }, badges.map(badgeEl)) : null
       ]),
-      h("h3", { class: "fe-pkg__name", text: L(p.name) }),
+      h("h3", { class: "fe-pkg__name", id: "fe-pkg-name-" + p.id, text: L(p.name) }),
       L(p.description) ? h("p", { class: "fe-pkg__desc", text: L(p.description) }) : null,
       arr(p.includes).length ? h("p", { class: "fe-pkg__inc", text: t("party.includes") }) : null,
       h("ul", { class: "fe-pkg__list" }, arr(p.includes).map(function (x) { return h("li", null, [icon("check"), L(x)]); })),
       h("p", { class: "fe-pkg__price" }, price === null ? [h("strong", { text: t("price.ask") })]
         : [h("strong", { text: money(price) }), h("span", { text: t("party.perPerson") })]),
-      h("button", { class: "fe-btn fe-btn--ghost fe-pkg__choose", type: "button", "data-package": p.id, "aria-pressed": picked ? "true" : "false" },
+      // "Choose this package" is the same on every card: screen readers also hear the package's name
+      h("button", { class: "fe-btn fe-btn--ghost fe-pkg__choose", type: "button", "data-package": p.id, "aria-pressed": picked ? "true" : "false",
+        "aria-describedby": "fe-pkg-name-" + p.id },
         [picked ? icon("check") : null, t("party.choose")])
     ]);
   }
+  function partyExtras() { return arr(S.party.extras).filter(function (x) { return isObj(x) && L(x.name); }); }
+  function partyRules() { return arr(S.party.rules).filter(function (x) { return L(x); }); }
+  // The poster shows prices, so it is not offered when prices are hidden
+  function partyPoster() { return !S.features.hidePrices && isRealMedia(S.party.poster) ? S.party.poster : null; }
+  function partiesOn() { return DATA.packages.length > 0 || partyExtras().length > 0 || partyRules().length > 0 || !!partyPoster(); }
   function renderParties() {
     const box = clear($('[data-fe="parties"]'));
     if (!box) return;
-    const P = S.party;
-    const extras = arr(P.extras).filter(function (x) { return isObj(x) && L(x.name); });
-    const rules = arr(P.rules).filter(function (x) { return L(x); });
-    const poster = isRealMedia(P.poster) ? P.poster : null;
+    const section = $("#parties");
+    if (section) section.hidden = !partiesOn();   // nothing to show: no empty section
+    const extras = partyExtras();
+    const rules = partyRules();
+    const poster = partyPoster();
     append(box, [
       sectionHead("parties", "party.title", "party.subtitle"),
       DATA.packages.length ? h("div", { class: "fe-grid fe-pkgs" }, DATA.packages.map(packageCard)) : null,
@@ -1700,7 +1955,8 @@ function initHero(FE) {
         ]) : null,
         rules.length ? h("div", { class: "fe-info fe-info--rules fe-frame fe-reveal" }, [
           h("h3", { class: "fe-info__title" }, [icon("shield"), t("party.rulesTitle")]),
-          h("ol", { class: "fe-info__rules" }, rules.map(function (r) { return h("li", { text: L(r) }); }))
+          // Rules may say {time} and {hours}: filled in from the planner settings
+          h("ol", { class: "fe-info__rules" }, rules.map(function (r) { return h("li", { text: Lp(r) }); }))
         ]) : null,
         poster ? h("div", { class: "fe-party-poster fe-reveal" },
           h("button", { class: "fe-btn fe-btn--ghost", type: "button", "data-action": "poster" }, [icon("expand"), t("party.poster")])) : null
@@ -1710,9 +1966,8 @@ function initHero(FE) {
 
   // Start times that keep the party ending by settings.party.latestEnd
   function partyTimes(dateStr) {
-    const P = S.party;
-    const end = isFinite(toMin(P.latestEnd)) ? toMin(P.latestEnd) : 18 * 60;
-    const dur = clamp((isNum(P.maxHours) ? P.maxHours : 2) * 60, 30, 720);
+    const end = partyEnd();          // "end by 00:00" means midnight, not the start of the day
+    const dur = partyHours() * 60;
     let ranges;
     if (dateStr) ranges = rangesFor(dateStr, addDays(dateStr, 0).dow);
     else {
@@ -1761,7 +2016,7 @@ function initHero(FE) {
     return t("wa.party", {
       package: p ? L(p.name) : "",
       kids: String(planner.kids),
-      extras: ex.length ? ex.join(", ") : t("planner.none"),
+      extras: ex.length ? listJoin(ex) : t("planner.none"),
       date: planner.date ? fmtDate(planner.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "—",
       time: planner.time ? fmtMin(toMin(planner.time)) : "—",
       total: total === null ? t("price.ask") : money(total)
@@ -1782,7 +2037,7 @@ function initHero(FE) {
     planner.kids = clamp(planner.kids, lim.min, lim.max);
     const today = ammanNow().date;
     const extras = arr(S.party.extras).filter(function (x) { return isObj(x) && x.id && L(x.name); });
-    const endText = t("planner.endBy", { time: fmtMin(isFinite(toMin(S.party.latestEnd)) ? toMin(S.party.latestEnd) : 1080), hours: S.party.maxHours || 2 });
+    const endText = t("planner.endBy", partyVars());
 
     const form = h("form", { class: "fe-planner__form fe-frame fe-reveal", novalidate: true, "aria-labelledby": "planner-title" }, [
       h("fieldset", { class: "fe-field fe-field--pkgs" }, [
@@ -1802,7 +2057,9 @@ function initHero(FE) {
         h("label", { class: "fe-label", for: "fe-kids", text: t("planner.kids") }),
         h("div", { class: "fe-stepper" }, [
           h("button", { class: "fe-stepper__btn", type: "button", "data-kids": "-1", "aria-label": t("planner.kidsMinus"), "aria-controls": "fe-kids" }, icon("minus")),
-          h("input", { id: "fe-kids", class: "fe-input fe-stepper__input", type: "number", inputmode: "numeric", min: lim.min, max: lim.max, step: 1, value: String(planner.kids), name: "kids" }),
+          // A text field (not type="number") so Arabic digits such as ١٥ can be typed too
+          h("input", { id: "fe-kids", class: "fe-input fe-stepper__input", type: "text", inputmode: "numeric", pattern: "[0-9]*", autocomplete: "off",
+            maxlength: 3, value: String(planner.kids), name: "kids" }),
           h("button", { class: "fe-stepper__btn", type: "button", "data-kids": "1", "aria-label": t("planner.kidsPlus"), "aria-controls": "fe-kids" }, icon("plus"))
         ])
       ]),
@@ -1823,14 +2080,15 @@ function initHero(FE) {
       h("div", { class: "fe-field-row" }, [
         h("div", { class: "fe-field" }, [
           h("label", { class: "fe-label", for: "fe-date", text: t("planner.date") }),
-          h("input", { id: "fe-date", class: "fe-input", type: "date", name: "date", min: today, max: addDays(today, 365).date, value: planner.date })
+          h("input", { id: "fe-date", class: "fe-input", type: "date", name: "date", min: today, max: addDays(today, 365).date, value: planner.date,
+            "aria-describedby": "fe-planner-hint" })
         ]),
         h("div", { class: "fe-field" }, [
           h("label", { class: "fe-label", for: "fe-time", text: t("planner.time") }),
           h("select", { id: "fe-time", class: "fe-input fe-select", name: "time" })
         ])
       ]),
-      h("p", { class: "fe-hint" }, [icon("clock"), endText]),
+      h("p", { class: "fe-hint", id: "fe-planner-hint" }, [icon("clock"), endText]),
       h("p", { class: "fe-error", id: "fe-planner-error", role: "alert" })
     ]);
 
@@ -1853,10 +2111,12 @@ function initHero(FE) {
   function fillTimes() {
     const sel = $("#fe-time");
     if (!sel) return;
-    const times = partyTimes(planner.date);
+    const prob = planner.date ? dateProblem(planner.date) : "";
+    const times = prob === "planner.dateRange" ? [] : partyTimes(planner.date);
     clear(sel);
     if (!times.length) {
-      sel.appendChild(h("option", { value: "", text: t("hours.closed") }));
+      // Closed that day, or open but too late / too short for a party (e.g. short Ramadan hours)
+      sel.appendChild(h("option", { value: "", text: prob === "planner.closedDay" ? t("hours.closed") : t("planner.noTimesShort") }));
       sel.disabled = true;
       planner.time = "";
       return;
@@ -1877,12 +2137,14 @@ function initHero(FE) {
     totalEl.classList.toggle("is-ask", total === null);
     const lines = clear($("#fe-sum-lines"));
     if (p && total !== null) {
+      // "10 × 12 JOD": kept left to right in English; in Arabic it reads right to left like the rest
+      const dir = LANG === "en" ? "ltr" : null;
       lines.appendChild(h("li", null, [h("span", { text: L(p.name) }),
-        h("span", { dir: "ltr", text: planner.kids + " × " + money(pkgPrice(p)) })]));
+        h("span", { dir: dir, text: planner.kids + " × " + money(pkgPrice(p)) })]));
       chosenExtras().forEach(function (x) {
         if (!isNum(x.price)) return;
         lines.appendChild(h("li", null, [h("span", { text: L(x.name) }),
-          h("span", { dir: "ltr", text: x.per === "kid" ? planner.kids + " × " + money(x.price) : money(x.price) })]));
+          h("span", { dir: dir, text: x.per === "kid" ? planner.kids + " × " + money(x.price) : money(x.price) })]));
       });
     }
     const send = $("#fe-send");
@@ -1899,9 +2161,23 @@ function initHero(FE) {
       }
     });
   }
-  function plannerError(text) {
+  // What is wrong with the chosen date (a text key), or "" if it is fine
+  function dateProblem(d) {
+    if (!d) return "planner.pickDate";
+    const today = ammanNow().date;
+    if (d < today || d > addDays(today, 365).date) return "planner.dateRange";
+    if (!rangesFor(d, addDays(d, 0).dow).length) return "planner.closedDay";
+    if (!partyTimes(d).length) return "planner.noTimes";
+    return "";
+  }
+  // Show (key) or clear ("") the planner's message. The date field is marked as the field with the problem.
+  function plannerError(key) {
     const e = $("#fe-planner-error");
-    if (e) e.textContent = text || "";
+    if (e) e.textContent = key ? t(key, partyVars()) : "";
+    const d = $("#fe-date");
+    if (!d) return;
+    if (key) { d.setAttribute("aria-invalid", "true"); d.setAttribute("aria-describedby", "fe-planner-error fe-planner-hint"); }
+    else { d.removeAttribute("aria-invalid"); d.setAttribute("aria-describedby", "fe-planner-hint"); }
   }
   function onPlannerInput(e) {
     const el = e.target;
@@ -1910,13 +2186,13 @@ function initHero(FE) {
     else if (el.name === "extra") planner.extras[el.value] = el.checked;
     else if (el.name === "kids") {
       const lim = kidsLimits();
-      const n = parseInt(el.value, 10);
+      const n = parseInt(westernDigits(el.value).replace(/\D/g, ""), 10);
       if (isFinite(n)) planner.kids = clamp(n, lim.min, lim.max);
       if (e.type === "change") el.value = String(planner.kids);
     } else if (el.name === "date") {
       planner.date = /^\d{4}-\d{2}-\d{2}$/.test(el.value) ? el.value : "";
       fillTimes();
-      plannerError(planner.date && !partyTimes(planner.date).length ? t("planner.closedDay") : "");
+      plannerError(planner.date ? dateProblem(planner.date) : "");
     } else if (el.name === "time") planner.time = el.value;
     updatePlanner();
   }
@@ -1926,17 +2202,22 @@ function initHero(FE) {
     const r = $('.fe-planner__form input[name="pkg"][value="' + id + '"]');
     if (r) r.checked = true;
     updatePlanner();
-    if (scroll) scrollToId("planner", false);
+    if (scroll) {
+      scrollToId("planner", false);
+      // Keyboard focus goes to the package that is now picked in the planner
+      const picked = $('.fe-planner__form input[name="pkg"]:checked');
+      if (picked) { try { picked.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+    }
   }
   function onSendClick(e) {
-    if (!planner.date) {
+    const prob = dateProblem(planner.date);
+    if (prob) {
       e.preventDefault();
-      plannerError(t("planner.pickDate"));
+      plannerError(prob);
       const d = $("#fe-date");
       if (d) { scrollToId("planner", false); d.focus({ preventScroll: true }); }
       return;
     }
-    if (!partyTimes(planner.date).length) { e.preventDefault(); plannerError(t("planner.closedDay")); return; }
     plannerError("");
   }
 
@@ -1961,6 +2242,8 @@ function initHero(FE) {
     return ranges0(S.hours.weekly[DAY_KEYS[dow]]);
   }
   function rangeText(r) { return fmtMin(r.o) + " – " + fmtClose(r.c); }
+  // "a, b" in English, "a، b" in Arabic
+  function listJoin(list) { return list.join(LANG === "ar" ? "، " : ", "); }
   // Closing time text: "24:00" -> "Midnight", "26:00" -> "2 AM"
   function fmtClose(mins) { return mins % 1440 === 0 ? t("hours.midnight") : fmtMin(mins); }
   function openStatus() {
@@ -1986,8 +2269,9 @@ function initHero(FE) {
       : t("status.opensDay", { day: t("day." + DAY_KEYS[addDays(now.date, k).dow]), time: time });
     return { open: false, title: t("status.closed"), sub: sub };
   }
-  function statusBadge() {
-    return h("p", { class: "fe-status", "aria-live": "polite" }, [
+  // "Open now" badge. Only one of the two badges on the page is read out when it changes.
+  function statusBadge(live) {
+    return h("p", { class: "fe-status", "aria-live": live ? "polite" : null }, [
       h("span", { class: "fe-status__dot", "aria-hidden": "true" }),
       h("strong", { class: "fe-status__title" }),
       h("span", { class: "fe-status__sub" })
@@ -2017,11 +2301,16 @@ function initHero(FE) {
     const table = h("table", { class: "fe-week" }, [
       h("caption", { class: "fe-sr", text: t("hours.weekly") }),
       h("tbody", null, order.map(function (dow) {
-        const rs = ranges0(S.hours.weekly[DAY_KEYS[dow]]);
         const isToday = dow === todayDow;
+        // Today's row shows today's real hours, also when a special date changes them
+        const sp = isToday ? specialFor(now.date) : null;
+        const rs = sp ? (sp.closed ? [] : ranges0(sp.ranges)) : ranges0(S.hours.weekly[DAY_KEYS[dow]]);
         return h("tr", { class: isToday ? "is-today" : null, "aria-current": isToday ? "date" : null }, [
           h("th", { scope: "row" }, [t("day." + DAY_KEYS[dow]), isToday ? h("span", { class: "fe-week__today", text: t("hours.today") }) : null]),
-          h("td", { text: rs.length ? rs.map(rangeText).join(", ") : t("hours.closed"), class: rs.length ? null : "is-closed" })
+          h("td", { class: rs.length ? null : "is-closed" }, [
+            rs.length ? listJoin(rs.map(rangeText)) : t("hours.closed"),
+            sp ? h("small", { class: "fe-week__note", text: L(sp.label) || t("hours.special") }) : null
+          ])
         ]);
       }))
     ]);
@@ -2037,7 +2326,7 @@ function initHero(FE) {
         return h("li", null, [
           h("span", { class: "fe-special__when" }, [h("strong", { text: when }), L(x.label) ? h("span", { text: L(x.label) }) : null]),
           h("span", { class: "fe-special__hours" + (x.closed || !rs.length ? " is-closed" : ""),
-            text: x.closed || !rs.length ? t("hours.closed") : rs.map(rangeText).join(", ") })
+            text: x.closed || !rs.length ? t("hours.closed") : listJoin(rs.map(rangeText)) })
         ]);
       }))
     ]) : null;
@@ -2051,7 +2340,7 @@ function initHero(FE) {
     append(box, [
       sectionHead("hours", "hours.title", null),
       h("div", { class: "fe-hours__grid" }, [
-        h("div", { class: "fe-hours__card fe-frame fe-reveal" }, [statusBadge(), h("h3", { class: "fe-hours__sub", text: t("hours.weekly") }), table, specialBox]),
+        h("div", { class: "fe-hours__card fe-frame fe-reveal" }, [statusBadge(true), h("h3", { class: "fe-hours__sub", text: t("hours.weekly") }), table, specialBox]),
         visit
       ])
     ]);
@@ -2077,7 +2366,7 @@ function initHero(FE) {
   function reviewCard(r, i) {
     const g = r.gameId ? gameById(r.gameId) : null;
     const src = ["google", "site", "instagram"].indexOf(r.source) !== -1 ? r.source : "site";
-    const name = str(r.name).trim().slice(0, 40);
+    const name = Array.from(str(r.name).trim()).slice(0, 40).join("");   // whole letters, also emoji
     const photo = isRealMedia(r.photo) ? r.photo : null;
     return h("article", { class: "fe-review fe-reveal", style: { "--i": i % REVIEWS_STEP } }, [
       h("div", { class: "fe-review__top" }, [
@@ -2089,7 +2378,7 @@ function initHero(FE) {
       photo ? h("button", { class: "fe-review__photo", type: "button", "data-review-photo": photo, "aria-label": t("reviews.photo", { name: name || t("reviews.guest") }) },
         img({ type: "image", src: photo, thumb: null, poster: null, w: null, h: null, alt: null }, { alt: "" })) : null,
       h("footer", { class: "fe-review__foot" }, [
-        h("span", { class: "fe-review__avatar", "aria-hidden": "true", text: (name || "★").charAt(0).toUpperCase() }),
+        h("span", { class: "fe-review__avatar", "aria-hidden": "true", text: Array.from(name || "★")[0].toUpperCase() }),
         h("span", { class: "fe-review__who" }, [
           h("strong", { class: "fe-review__name", text: name || t("reviews.guest") }),
           h("span", { class: "fe-review__meta" }, [
@@ -2152,7 +2441,7 @@ function initHero(FE) {
       .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x6F0); });
   }
   function hasContact(s) {
-    const x = westernDigits(s);
+    const x = westernDigits(str(s).normalize("NFKC"));
     if (/[^\s@]+\s*(@|\(at\))\s*[^\s@]+\.[a-z]{2,}/i.test(x)) return true;
     const runs = x.match(/\+?\d[\d\s().\-]{5,}\d/g) || [];
     return runs.some(function (r) { return r.replace(/\D/g, "").length >= 7; });
@@ -2205,7 +2494,7 @@ function initHero(FE) {
   function openReviewForm() {
     if (!reviewFormOn()) return;
     const st = { stars: 0, photo: null, preview: "", token: "", widget: null, busy: false, done: false };
-    const status = h("p", { class: "fe-rform__status", role: "status", "aria-live": "polite" });
+    const status = h("p", { class: "fe-rform__status", id: "fe-r-status", role: "status", "aria-live": "polite" });
     const say = function (text, kind) { status.textContent = text || ""; status.className = "fe-rform__status" + (kind ? " is-" + kind : ""); };
 
     const stars = h("div", { class: "fe-rate__stars" }, [1, 2, 3, 4, 5].map(function (n) {
@@ -2218,11 +2507,13 @@ function initHero(FE) {
     const paint = function (v) { $$(".fe-rate__star", stars).forEach(function (l) { l.classList.toggle("is-on", +l.getAttribute("data-n") <= v); }); };
     stars.addEventListener("pointerover", function (e) { const l = e.target.closest(".fe-rate__star"); if (l) paint(+l.getAttribute("data-n")); });
     stars.addEventListener("pointerleave", function () { paint(st.stars); });
-    stars.addEventListener("change", function (e) { st.stars = +e.target.value || 0; paint(st.stars); });
+    stars.addEventListener("change", function (e) { st.stars = +e.target.value || 0; paint(st.stars); if (st.stars) markField(starsBox, false); });
 
-    const text = h("textarea", { id: "fe-r-text", class: "fe-input fe-textarea", name: "text", rows: 5, maxlength: 1000, required: true, dir: "auto", "aria-describedby": "fe-r-text-hint fe-r-nocontact" });
+    const text = h("textarea", { id: "fe-r-text", class: "fe-input fe-textarea", name: "text", rows: 5, maxlength: 1000, required: true, dir: "auto",
+      "aria-describedby": "fe-r-text-hint fe-r-nocontact", "data-describedby": "fe-r-text-hint fe-r-nocontact" });
     const count = h("span", { class: "fe-count", "aria-hidden": "true", text: "0 / 1000" });
-    const name = h("input", { id: "fe-r-name", class: "fe-input", name: "name", type: "text", maxlength: 40, autocomplete: "given-name", dir: "auto" });
+    const name = h("input", { id: "fe-r-name", class: "fe-input", name: "name", type: "text", maxlength: 40, autocomplete: "given-name", dir: "auto",
+      "aria-describedby": "fe-r-nocontact", "data-describedby": "fe-r-nocontact" });
     const game = h("select", { id: "fe-r-game", class: "fe-input fe-select", name: "gameId" }, [h("option", { value: "", text: t("form.gameNone") })]
       .concat(DATA.games.map(function (g) { return h("option", { value: g.id, text: L(g.name) || g.id }); })));
     const file = h("input", { id: "fe-r-photo", class: "fe-sr-input", type: "file", accept: "image/*", name: "photo" });
@@ -2231,14 +2522,27 @@ function initHero(FE) {
     const tsBox = h("div", { class: "fe-rform__check" }, loader());
     const submit = h("button", { class: "fe-btn fe-btn--solid", type: "submit" }, [icon("check"), h("span", { text: t("form.submit") })]);
 
+    // Mark a field as wrong (or right again). A wrong field also points screen readers to the message.
+    function markField(el, bad) {
+      const base = el.getAttribute("data-describedby") || "";
+      if (bad) el.setAttribute("aria-invalid", "true"); else el.removeAttribute("aria-invalid");
+      const ids = (base + (bad ? " fe-r-status" : "")).trim();
+      if (ids) el.setAttribute("aria-describedby", ids); else el.removeAttribute("aria-describedby");
+    }
     function checkContact() {
       const bad = hasContact(text.value) || hasContact(name.value);
       warn.classList.toggle("is-bad", bad);
-      text.setAttribute("aria-invalid", hasContact(text.value) ? "true" : "false");
-      name.setAttribute("aria-invalid", hasContact(name.value) ? "true" : "false");
+      markField(text, hasContact(text.value) || text.getAttribute("data-short") === "1");
+      markField(name, hasContact(name.value));
       return bad;
     }
-    text.addEventListener("input", function () { count.textContent = text.value.length + " / 1000"; checkContact(); });
+    // Letters are counted as you see them (an emoji counts as one)
+    const letters = function (v) { return Array.from(v).length; };
+    text.addEventListener("input", function () {
+      count.textContent = letters(text.value) + " / 1000";
+      if (letters(text.value.trim()) >= 3) text.removeAttribute("data-short");
+      checkContact();
+    });
     name.addEventListener("input", checkContact);
     function clearPhoto() {
       if (st.preview) URL.revokeObjectURL(st.preview);
@@ -2266,9 +2570,10 @@ function initHero(FE) {
       if (e.target.closest('[data-action="remove-photo"]')) { clearPhoto(); file.focus(); }
     });
 
+    const starsBox = h("fieldset", { class: "fe-field fe-rate" }, [h("legend", { class: "fe-label", text: t("form.stars") }), stars]);
     const form = h("form", { class: "fe-rform", novalidate: true }, [
       h("h2", { class: "fe-rform__title fe-neon", id: "fe-rform-title", text: t("form.title") }),
-      h("fieldset", { class: "fe-field fe-rate" }, [h("legend", { class: "fe-label", text: t("form.stars") }), stars]),
+      starsBox,
       h("div", { class: "fe-field" }, [
         h("label", { class: "fe-label", for: "fe-r-text", text: t("form.text") }),
         text,
@@ -2296,15 +2601,15 @@ function initHero(FE) {
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       if (st.busy || st.done) return;
-      if (!st.stars) { say(t("form.starsNeeded"), "error"); const r = $("input", stars); if (r) r.focus(); return; }
-      if (text.value.trim().length < 3) { say(t("form.textNeeded"), "error"); text.focus(); return; }
+      if (!st.stars) { say(t("form.starsNeeded"), "error"); markField(starsBox, true); const r = $("input", stars); if (r) r.focus(); return; }
+      if (letters(text.value.trim()) < 3) { say(t("form.textNeeded"), "error"); text.setAttribute("data-short", "1"); markField(text, true); text.focus(); return; }
       if (checkContact()) { say(t("form.contactFound"), "error"); (hasContact(text.value) ? text : name).focus(); return; }
       if (IS_FILE) { say(t("form.offline"), "error"); return; }
       if (!st.token) { say(t("form.check"), "error"); return; }
       const fd = new FormData();
       fd.append("stars", String(st.stars));
-      fd.append("text", text.value.trim().slice(0, 1000));
-      if (name.value.trim()) fd.append("name", name.value.trim().slice(0, 40));
+      fd.append("text", Array.from(text.value.trim()).slice(0, 1000).join(""));
+      if (name.value.trim()) fd.append("name", Array.from(name.value.trim()).slice(0, 40).join(""));
       if (game.value) fd.append("gameId", game.value);
       if (st.photo) fd.append("photo", st.photo, "photo.jpg");
       fd.append("cf-turnstile-response", st.token);
@@ -2329,8 +2634,13 @@ function initHero(FE) {
             if (b) b.focus();
             return;
           }
+          // A clear message in the visitor's language for each kind of problem
           let msg = t("form.error");
           if (r.status === 429) msg = t("form.tooMany");
+          else if (r.status === 413) msg = t("form.photoTooBig");
+          else if (r.status === 415) msg = t("form.photoError");
+          else if (r.status === 403) msg = t("form.checkFailed");
+          else if (r.status === 503) msg = t("form.closed");
           else if (r.status === 400 && LANG === "en" && typeof r.j.error === "string" && r.j.error) msg = r.j.error.slice(0, 200);
           fail(msg);
         }, function () { fail(t("form.error")); });
@@ -2355,8 +2665,9 @@ function initHero(FE) {
       clear(tsBox);
       try {
         st.widget = ts.render(tsBox, {
-          sitekey: DATA.reviewForm.siteKey, theme: "dark", language: LANG,
-          callback: function (tok) { st.token = tok; if (status.classList.contains("is-error")) say(""); },
+          sitekey: DATA.reviewForm.siteKey, action: "review", theme: "dark", language: LANG,
+          // a new check is done: remove only the "please do the check" message, not a server error shown after a failed send
+          callback: function (tok) { st.token = tok; if (status.textContent === t("form.check")) say(""); },
           "expired-callback": function () { st.token = ""; },
           "error-callback": function () { st.token = ""; }
         });
@@ -2388,18 +2699,20 @@ function initHero(FE) {
       ])
     ]);
   }
+  function faqItems() { return S.faq.filter(function (f) { return isObj(f) && L(f.q) && L(f.a); }); }
   function renderFaq() {
     const section = $("#faq");
     const box = clear($('[data-fe="faq"]'));
     if (!box || !section) return;
-    const items = S.faq.filter(function (f) { return isObj(f) && L(f.q) && L(f.a); });
+    const items = faqItems();
     section.hidden = !items.length;
     append(box, [
       sectionHead("faq", "faq.title", null),
       h("div", { class: "fe-faq__list" }, items.map(function (f, i) {
         return h("details", { class: "fe-faq__item fe-reveal", id: f.id && /^[a-z0-9-]{1,60}$/.test(f.id) ? "faq-" + f.id : null, style: { "--i": i % 6 } }, [
-          h("summary", { class: "fe-faq__q" }, [h("span", { text: L(f.q) }), h("span", { class: "fe-faq__icon", "aria-hidden": "true" }, icon("plus"))]),
-          h("div", { class: "fe-faq__a" }, L(f.a).split(/\n+/).filter(Boolean).map(function (p) { return h("p", { text: p }); }))
+          // Questions and answers may say {time} and {hours}: filled in from the planner settings
+          h("summary", { class: "fe-faq__q" }, [h("span", { text: Lp(f.q) }), h("span", { class: "fe-faq__icon", "aria-hidden": "true" }, icon("plus"))]),
+          h("div", { class: "fe-faq__a" }, Lp(f.a).split(/\n+/).filter(Boolean).map(function (p) { return h("p", { text: p }); }))
         ]);
       }))
     ]);
@@ -2445,12 +2758,11 @@ function initHero(FE) {
         L(S.brand.tagline) ? h("p", { class: "fe-footer__tag", text: L(S.brand.tagline) }) : null,
         contactButtons("fe-contact__btns--mini")
       ]),
-      h("nav", { class: "fe-footer__nav", "aria-label": t("a11y.menu") }, h("ul", null, navItems().map(function (n) {
+      h("nav", { class: "fe-footer__nav", "aria-label": t("a11y.footerNav") }, h("ul", null, navItems().map(function (n) {
         return h("li", null, h("a", { href: "#" + n.id, "data-scroll": n.id, text: n.id === "hours" ? t("footer.hoursLink") : t(n.key) }));
       }))),
       h("div", { class: "fe-footer__end" }, [
-        h("button", { class: "fe-lang fe-lang--footer", type: "button", lang: LANG === "en" ? "ar" : "en", "data-action": "lang",
-          "aria-label": t("a11y.langToggle") + ": " + t("lang.switchTo"), text: t("lang.switchTo") }),
+        langButton("fe-lang--footer"),
         h("p", { class: "fe-footer__rights", text: t("footer.rights", { year: year }) })
       ])
     ]));
@@ -2468,9 +2780,14 @@ function initHero(FE) {
     append(fab, [icon("whatsapp"), h("span", { class: "fe-fab__label", text: t("contact.whatsapp") })]);
   }
   let toastTimer = 0;
-  function toast(text) {
+  // The message box exists (empty) from the start, so screen readers notice when text appears in it
+  function toastEl() {
     let el = $(".fe-toast");
     if (!el) { el = h("div", { class: "fe-toast", role: "status", "aria-live": "polite" }); doc.body.appendChild(el); }
+    return el;
+  }
+  function toast(text) {
+    const el = toastEl();
     el.textContent = str(text);
     el.classList.remove("is-on");
     void el.offsetWidth;
@@ -2485,7 +2802,9 @@ function initHero(FE) {
   --------------------------------------------------------------------------- */
   function parseRoute() {
     let m;
-    const hash = decodeURIComponent(location.hash || "").replace(/^#\/?/, "");
+    let hash = location.hash || "";
+    try { hash = decodeURIComponent(hash); } catch (e) { /* a broken link: use it as it is */ }
+    hash = hash.replace(/^#\/?/, "");
     if ((m = /^g\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(hash))) return { type: "game", id: m[1] };
     if ((m = /^party\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(hash))) return { type: "party", id: m[1] };
     if (!IS_FILE) {
@@ -2498,6 +2817,11 @@ function initHero(FE) {
   function routeUrl(path) { return IS_FILE ? location.href.split("#")[0] + "#" + path : "/" + path + location.search; }
   function homeUrl() { return IS_FILE ? location.href.split("#")[0] : "/" + location.search; }
   function applyRoute(first) {
+    // Back while a game's photo is full screen: leave full screen, keep the game popup open
+    if (activeModal && activeModal.lightboxPushed && !(history.state && history.state.feLightbox)) {
+      activeModal.lightboxPushed = false;
+      setLightbox(activeModal.el, false);
+    }
     const r = parseRoute();
     if (r.type === "game") {
       if (gameById(r.id)) {
@@ -2521,9 +2845,13 @@ function initHero(FE) {
   --------------------------------------------------------------------------- */
   function safe(fn) { try { fn(); } catch (e) { console.error("Fresheye:", e); } }
   let rendered = false;
+  // What is on screen at the very start (header and announcement; the hero builds itself),
+  // and everything further down the page
+  const RENDER_FIRST = [updateMeta, renderHeader, renderAnnouncement];
+  const RENDER_REST = [renderTrust, renderGames, renderParties, renderPlanner, renderHours, renderReviews,
+    renderBook, renderFaq, renderContact, renderFooter, renderFab];
   function renderAll() {
-    [updateMeta, renderHeader, renderAnnouncement, renderTrust, renderGames, renderParties, renderPlanner,
-      renderHours, renderReviews, renderBook, renderFaq, renderContact, renderFooter, renderFab].forEach(safe);
+    RENDER_FIRST.concat(RENDER_REST).forEach(safe);
     updateStatus();
     observeReveals(rendered);
     rendered = true;
@@ -2542,7 +2870,7 @@ function initHero(FE) {
         });
       }, { rootMargin: "0px 0px -8% 0px", threshold: 0.01 });
     }
-    const vh = window.innerHeight || 800;
+    const vh = again ? window.innerHeight || 800 : 0;   // read only when needed (it can cost a layout)
     els.forEach(function (el) {
       // After a language switch, what is already on screen appears at once (no second animation)
       if (again && el.getBoundingClientRect().top < vh) { el.classList.add("is-in", "is-seen"); return; }
@@ -2558,9 +2886,12 @@ function initHero(FE) {
   function startHero() {
     if (heroApi && typeof heroApi.destroy === "function") { try { heroApi.destroy(); } catch (e) { console.error(e); } }
     heroApi = null;
+    const hero = $("#hero");
     if (typeof initHero === "function") {
       try { heroApi = initHero(FE) || null; } catch (e) { console.error("Fresheye hero:", e); }
     }
+    // The page keeps room for the hero before it starts; if it couldn't start, give that room back
+    if (hero) hero.classList.toggle("fe-hero--failed", !heroApi);
   }
 
   // One click handler for the whole page
@@ -2571,13 +2902,13 @@ function initHero(FE) {
     if ((x = el.closest("[data-action]"))) {
       const a = x.getAttribute("data-action");
       const modal = x.closest(".fe-modal");
-      if (a === "lang") { setLang(LANG === "en" ? "ar" : "en"); return; }
+      if (a === "lang") { setLang(LANG === "en" ? "ar" : "en", x.classList.contains("fe-lang--footer") ? ".fe-lang--footer" : ".fe-header .fe-lang"); return; }
       if (a === "menu") { e.stopPropagation(); setMenu(!menuOpen); return; }
       if (a === "announce-close") { closeAnnouncement(); return; }
       if (a === "modal-close") { e.preventDefault(); requestClose(); return; }
-      if (a === "lightbox" && modal && !modal.classList.contains("is-lightbox")) { setLightbox(modal, true); return; }
-      if (a === "lightbox-exit") { if (activeModal && activeModal.kind === "picture") requestClose(); else if (modal) setLightbox(modal, false); return; }
-      if (a === "share") { shareGame(x.getAttribute("data-id")); return; }
+      if (a === "lightbox" && modal && !modal.classList.contains("is-lightbox")) { enterLightbox(modal); return; }
+      if (a === "lightbox-exit") { if (activeModal && activeModal.kind === "picture") requestClose(); else if (modal) exitLightbox(modal); return; }
+      if (a === "share") { shareGame(x.getAttribute("data-id"), x); return; }
       if (a === "poster") {
         openPicture({ type: "image", src: S.party.poster, thumb: null, poster: null, w: null, h: null, alt: null }, t("party.poster.title"));
         return;
@@ -2611,23 +2942,27 @@ function initHero(FE) {
       return;
     }
     if ((x = el.closest(".fe-header__logo"))) {
-      if (parseRoute().type === "home") { e.preventDefault(); window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" }); }
+      if (parseRoute().type === "home") { e.preventDefault(); scrollPageTo(0); }
     }
   });
   doc.addEventListener("input", onPlannerInput);
   doc.addEventListener("change", onPlannerInput);
   doc.addEventListener("pointermove", onTiltMove, { passive: true });
   doc.addEventListener("pointerleave", resetTilt, { passive: true });
+  // iPhones only show the "pressed" look of buttons (:active) when the page listens to touches
+  doc.addEventListener("touchstart", function () { /* nothing to do */ }, { passive: true });
   doc.addEventListener("scroll", function () { if (tiltCard) resetTilt(); }, { passive: true });
 
   // The header gets a solid background once the page is scrolled
-  let scrolled = null, scrollRaf = 0;
+  // Read the scroll position in the scroll event itself and only write in the next frame: reading it inside
+  // the frame (after the hero has moved things) would make the browser redo the layout early.
+  let scrolled = null, wantScrolled = false, scrollRaf = 0;
   function onScrollHeader() {
-    if (scrollRaf) return;
+    wantScrolled = window.pageYOffset > 8;
+    if (scrollRaf || wantScrolled === scrolled) return;
     scrollRaf = requestAnimationFrame(function () {
       scrollRaf = 0;
-      const s = window.pageYOffset > 8;
-      if (s !== scrolled) { scrolled = s; root.classList.toggle("fe-scrolled", s); }
+      if (wantScrolled !== scrolled) { scrolled = wantScrolled; root.classList.toggle("fe-scrolled", scrolled); }
     });
   }
   window.addEventListener("scroll", onScrollHeader, { passive: true });
@@ -2643,16 +2978,25 @@ function initHero(FE) {
   }
 
   function init() {
-    renderAll();
+    // First the top of the page and the hero, then (a moment later, so the phone can show the
+    // first screen sooner) every section further down
+    RENDER_FIRST.forEach(safe);
     startHero();
-    watchHeroForFab();
     onScrollHeader();
-    applyRoute(true);
-    root.classList.add("fe-ready");
-    // Keep the "Open now" badge correct: every minute, and when the visitor comes back to the tab
-    setInterval(updateStatus, 60 * 1000);
-    doc.addEventListener("visibilitychange", function () { if (!doc.hidden) updateStatus(); });
-    if (mqReduce && mqReduce.addEventListener) mqReduce.addEventListener("change", function () { observeReveals(true); });
+    setTimeout(function () {
+      RENDER_REST.forEach(safe);
+      toastEl();
+      updateStatus();
+      observeReveals(false);
+      rendered = true;
+      watchHeroForFab();
+      applyRoute(true);
+      root.classList.add("fe-ready");
+      // Keep the "Open now" badge correct: every minute, and when the visitor comes back to the tab
+      setInterval(updateStatus, 60 * 1000);
+      doc.addEventListener("visibilitychange", function () { if (!doc.hidden) updateStatus(); });
+      if (mqReduce && mqReduce.addEventListener) mqReduce.addEventListener("change", function () { observeReveals(true); });
+    }, 0);
   }
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", init);
   else init();

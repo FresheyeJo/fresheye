@@ -456,7 +456,8 @@ async function main() {
     const csp = home.headers.get("Content-Security-Policy") || "";
     const nonce = (/'nonce-([^']+)'/.exec(csp) || [])[1];
     const scripts = home.text.match(/<script\b[^>]*>/g) || [];
-    check(home.status === 200 && /<head[^>]*>\s*<base href="\/">/.test(home.text), "page: <base> after <head>");
+    check(home.status === 200 && /<meta name="viewport"[^>]*>\s*<base href="\/">/.test(home.text) && home.text.indexOf("<base") < home.text.indexOf("<link"), "page: <base> right after the viewport line, before any link");
+    check(/<noscript>[\s\S]*href="https:\/\/wa\.me\/\d+"[\s\S]*<\/noscript>/.test(home.text), "page: no-JS contact links filled in");
     check(!!nonce && scripts.length > 0 && scripts.every((s) => s.includes(`nonce="${nonce}"`)), "page: every <script> has the nonce", scripts);
     check(home.text.includes("window.FRESHEYE_DATA = {") && !/<!-- FE:DATA:START -->[\s\S]*data\/config\.js[\s\S]*<!-- FE:DATA:END -->/.test(home.text), "page: DATA block replaced");
     check(csp.includes("https://challenges.cloudflare.com") && home.headers.get("Cache-Control") === "no-cache", "page: CSP allows Turnstile when the form is on", csp);

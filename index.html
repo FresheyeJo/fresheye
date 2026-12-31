@@ -2,6 +2,8 @@
 <html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
+  <!-- Keep the viewport line near the top: the hero photo preload must come after it, or phones also download the big photo -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- FE:META:START -->
   <title>Fresheye Entertainment Center · Amman</title>
   <meta name="description" content="One-of-a-kind VR games, Laser Tag, Hyper Game and arcade at The Boulevard, Abdali, Amman. Safe for kids, free parking and birthday parties.">
@@ -31,7 +33,6 @@
     })(document, window);
   </script>
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&amp;family=Changa:wght@500;700;800&amp;display=swap"></noscript>
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#07060D">
   <meta name="color-scheme" content="dark">
   <meta name="format-detection" content="telephone=no">
@@ -46,7 +47,11 @@
   <header class="fe-header" id="top">
     <div class="fe-header__bar fe-wrap">
       <a class="fe-header__logo" href="./" aria-label="Fresheye Entertainment Center">
-        <img src="images/brand/logo-full-dark.svg" alt="Fresheye Entertainment Center" width="161" height="40" decoding="async" fetchpriority="high">
+        <!-- Very narrow phones show only the logo's box (the brand icon) -->
+        <picture>
+          <source media="(max-width: 379px)" srcset="images/brand/icon-dark.svg">
+          <img src="images/brand/logo-full-dark.svg" alt="Fresheye Entertainment Center" width="161" height="40" decoding="async" fetchpriority="high">
+        </picture>
       </a>
       <nav class="fe-nav" id="fe-nav" aria-label="Main"></nav>
       <div class="fe-header__actions" id="fe-header-actions"></div>
@@ -54,7 +59,7 @@
   </header>
 
   <main id="main" tabindex="-1">
-    <section id="hero" class="fe-hero" aria-roledescription="scroll showcase" aria-label="Fresheye games"></section>
+    <section id="hero" class="fe-hero" aria-roledescription="scroll showcase" aria-label="Game showcase"></section>
 
     <!-- Everything below is built from the data by js/app.js. The loaders show for a moment while it runs. -->
     <section class="fe-trust" id="trust" aria-label="Why Fresheye"></section>
@@ -93,12 +98,14 @@
 
     <noscript>
       <div class="fe-nojs fe-wrap">
-        <h1>Fresheye Entertainment Center · فرش آي</h1>
+        <h1>Fresheye Entertainment Center · <span lang="ar">فرش آي</span></h1>
         <p>VR · Laser Tag · Hyper Game · Flash Game · Arcade · Birthday parties</p>
-        <p>Abdali, The Boulevard, Amman · العبدلي، البوليفارد، عمّان</p>
-        <p><a href="tel:+962799070409">079 907 0409</a></p>
-        <p><a href="https://wa.me/962799070409">WhatsApp · واتساب</a></p>
-        <p><a href="https://ig.me/m/fresheye_jo">Instagram · إنستغرام</a></p>
+        <!-- FE:NOJS:START -->
+        <p>Abdali, The Boulevard, Amman · <span lang="ar" dir="rtl">العبدلي، البوليفارد، عمّان</span></p>
+        <p><a href="tel:+962799070409" dir="ltr">079 907 0409</a></p>
+        <p><a href="https://wa.me/962799070409">WhatsApp · <span lang="ar">واتساب</span></a></p>
+        <p><a href="https://ig.me/m/fresheye_jo">Instagram · <span lang="ar">إنستغرام</span></a></p>
+        <!-- FE:NOJS:END -->
       </div>
     </noscript>
   </main>

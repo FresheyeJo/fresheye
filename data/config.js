@@ -32,11 +32,11 @@
     seo: {
       title: {
         en: "Fresheye Amman | VR, Laser Tag & Birthday Parties in Abdali",
-        ar: "فرش آي عمان | ألعاب VR وليزر تاغ وحفلات أعياد ميلاد في العبدلي"
+        ar: "فرش آي عمّان | ألعاب VR وليزر تاغ وحفلات أعياد ميلاد في العبدلي"
       },
       description: {
         en: "One-of-a-kind VR games, Laser Tag, Hyper Game and arcade at The Boulevard, Abdali, Amman. Safe for kids, free parking and birthday parties.",
-        ar: "ألعاب VR وليزر تاغ وهايبر جيم وأركيد فريدة من نوعها في البوليفارد، العبدلي، عمان. مكان آمن للأطفال، مواقف مجانية وحفلات أعياد ميلاد."
+        ar: "ألعاب VR وليزر تاغ وهايبر جيم وأركيد فريدة من نوعها في البوليفارد، العبدلي، عمّان. مكان آمن للأطفال، ومواقف مجانية، وحفلات أعياد ميلاد."
       }
     },
 
@@ -55,13 +55,13 @@
       "a11y.stars": { en: "{n} out of 5 stars", ar: "{n} من 5 نجوم" },
 
       "lang.switchTo": { en: "عربي", ar: "English" },
-      "loading": { en: "Loading…", ar: "جاري التحميل…" },
+      "loading": { en: "Loading…", ar: "جارٍ التحميل…" },
 
       "nav.games": { en: "Games", ar: "الألعاب" },
       "nav.parties": { en: "Birthdays", ar: "أعياد الميلاد" },
       "nav.hours": { en: "Hours", ar: "أوقات الدوام" },
       "nav.reviews": { en: "Reviews", ar: "التقييمات" },
-      "nav.faq": { en: "FAQ", ar: "أسئلة شائعة" },
+      "nav.faq": { en: "FAQ", ar: "الأسئلة الشائعة" },
       "nav.contact": { en: "Contact", ar: "تواصل معنا" },
 
       "header.book": { en: "Book now", ar: "احجز هلّأ" },
@@ -69,7 +69,7 @@
 
       "hero.kicker": { en: "Only at Fresheye", ar: "بس في فرش آي" },
       "hero.scrollHint": { en: "Scroll to play", ar: "مرّر وابدأ اللعب" },
-      "hero.level": { en: "LEVEL {n} / {total}", ar: "المستوى {n} / {total}" },
+      "hero.level": { en: "Level {n} of {total}", ar: "المستوى {n} من {total}" },
       "hero.jump": { en: "Go to level {n}: {name}", ar: "انتقل إلى المستوى {n}: {name}" },
       "hero.book": { en: "Book", ar: "احجز" },
       "hero.details": { en: "Details", ar: "التفاصيل" },
@@ -85,9 +85,9 @@
       "cat.vr": { en: "VR", ar: "ألعاب VR" },
       "cat.laser-tag": { en: "Laser Tag", ar: "ليزر تاغ" },
       "cat.interactive": { en: "Interactive", ar: "ألعاب تفاعلية" },
-      "cat.arcade": { en: "Arcade", ar: "أركيد" },
+      "cat.arcade": { en: "Arcade", ar: "ألعاب الأركيد" },
 
-      "badge.new": { en: "New", ar: "جديد" },
+      "badge.new": { en: "New", ar: "جديدة" },
       "badge.popular": { en: "Most popular", ar: "الأكثر طلبًا" },
       "badge.closed": { en: "Temporarily closed", ar: "مغلقة مؤقتًا" },
       "badge.soon": { en: "Coming soon", ar: "قريبًا" },
@@ -95,7 +95,7 @@
       "price.ask": { en: "Ask us", ar: "اسألنا" },
       "price.currency": { en: "JOD", ar: "د.أ" },
       "price.range": { en: "{min}–{max}", ar: "{min}–{max}" },
-      "price.from": { en: "From {price}", ar: "من {price}" },
+      "price.from": { en: "From {price}", ar: "ابتداءً من {price}" },
       "price.perPerson": { en: "per person", ar: "للشخص" },
 
       "game.book": { en: "Book on WhatsApp", ar: "احجز على واتساب" },
@@ -111,7 +111,7 @@
       "party.title": { en: "Birthday parties", ar: "حفلات أعياد الميلاد" },
       "party.subtitle": {
         en: "Laser Tag, VR and more in one party they'll never forget. Pick a package and leave the games to us.",
-        ar: "ليزر تاغ وVR وأكثر بحفلة وحدة ما بتنتسى. اختار الباقة وخلّي الألعاب علينا."
+        ar: "ليزر تاغ وألعاب VR وغيرها، كلها بحفلة وحدة ما بتنتسى. اختار الباقة وخلّي الباقي علينا."
       },
       "party.perPerson": { en: "per person", ar: "للشخص" },
       "party.includes": { en: "Includes", ar: "تشمل" },
@@ -133,25 +133,43 @@
       "planner.total": { en: "Estimated total", ar: "المجموع التقريبي" },
       "planner.note": {
         en: "This is an estimate. We'll confirm everything with you on WhatsApp. Nothing is saved on this site.",
-        ar: "هذا سعر تقريبي، وسنؤكد معك كل التفاصيل على واتساب. لا يتم حفظ أي معلومات على الموقع."
+        ar: "هذا سعر تقريبي، وسنؤكد معك كل التفاصيل على واتساب. لا نحفظ أي معلومات على هذا الموقع."
       },
       "planner.send": { en: "Send on WhatsApp", ar: "ابعت على واتساب" },
-      "planner.endBy": { en: "Parties must end by {time}.", ar: "يجب أن تنتهي الحفلة بحلول الساعة {time}." },
+      "planner.endBy": {
+        en: "Parties last up to {hours} hours and must end by {time}.",
+        ar: "عدد ساعات الحفلة {hours} كحد أقصى، ويجب أن تنتهي بحلول الساعة {time}."
+      },
       "planner.noPrices": { en: "Message us on WhatsApp for prices.", ar: "راسلنا على واتساب لتعرف الأسعار." },
       /* Extra key (not in the contract list): used for {extras} in the WhatsApp message when no extra is picked */
       "planner.none": { en: "None", ar: "بدون" },
-      "planner.pickDate": { en: "Please choose a date first.", ar: "اختار التاريخ أولًا." },
-      "planner.closedDay": { en: "We're closed on this day. Please choose another date.", ar: "نحن مغلقون في هذا اليوم. اختر تاريخًا آخر." },
-      "planner.kidsMinus": { en: "One kid less", ar: "طفل أقل" },
-      "planner.kidsPlus": { en: "One kid more", ar: "طفل زيادة" },
+      "planner.pickDate": { en: "Please choose a date first.", ar: "يُرجى اختيار التاريخ أولًا." },
+      "planner.closedDay": { en: "We're closed on this day. Please choose another date.", ar: "المركز مغلق في هذا اليوم. يُرجى اختيار تاريخ آخر." },
+      "planner.kidsMinus": { en: "Fewer kids", ar: "إنقاص عدد الأطفال" },
+      "planner.kidsPlus": { en: "More kids", ar: "زيادة عدد الأطفال" },
       "reviews.photo": { en: "Photo from {name}", ar: "صورة من {name}" },
       "reviews.guest": { en: "Guest", ar: "زائر" },
-      "form.starsNeeded": { en: "Please choose a star rating.", ar: "اختار عدد النجوم من فضلك." },
-      "form.textNeeded": { en: "Please write a few words about your visit.", ar: "اكتب كم كلمة عن زيارتك من فضلك." },
-      "form.contactFound": { en: "Please remove phone numbers and email addresses before sending.", ar: "يرجى حذف أرقام الهواتف والبريد الإلكتروني قبل الإرسال." },
-      "form.check": { en: "Please complete the quick check below.", ar: "يرجى إكمال التحقق السريع أدناه." },
-      "form.photoError": { en: "This photo couldn't be used. Please try another one.", ar: "تعذّر استخدام هذه الصورة. جرّب صورة أخرى." },
+      "form.starsNeeded": { en: "Please choose a star rating.", ar: "يُرجى اختيار عدد النجوم." },
+      "form.textNeeded": { en: "Please write a few words about your visit.", ar: "يُرجى كتابة بضع كلمات عن زيارتك." },
+      "form.contactFound": { en: "Please remove phone numbers and email addresses before sending.", ar: "يُرجى حذف أرقام الهواتف وعناوين البريد الإلكتروني قبل الإرسال." },
+      "form.check": { en: "Please complete the quick check below.", ar: "يُرجى إكمال التحقق السريع أدناه." },
+      "form.photoError": { en: "This photo couldn't be used. Please try another one.", ar: "تعذّر استخدام هذه الصورة. يُرجى تجربة صورة أخرى." },
       "form.offline": { en: "Reviews can only be sent from the live website.", ar: "يمكن إرسال التقييمات من الموقع المباشر فقط." },
+      "a11y.hero": { en: "Game showcase", ar: "عرض الألعاب" },
+      "a11y.heroRole": { en: "scroll showcase", ar: "عرض بالتمرير" },
+      "a11y.slide": { en: "slide", ar: "شريحة" },
+      "a11y.trust": { en: "Why Fresheye", ar: "لماذا فرش آي" },
+      "a11y.mainNav": { en: "Main", ar: "القائمة الرئيسية" },
+      "a11y.footerNav": { en: "Footer", ar: "روابط الموقع" },
+      "games.count": { en: "Games shown: {n}", ar: "الألعاب المعروضة: {n}" },
+      "planner.dateRange": { en: "Please choose a date from today up to one year ahead.", ar: "يُرجى اختيار تاريخ بين اليوم وسنة من الآن." },
+      "planner.noTimes": { en: "There are no party times on this day (parties must end by {time}). Please choose another date.", ar: "لا توجد أوقات متاحة للحفلات في هذا اليوم (يجب أن تنتهي الحفلة بحلول الساعة {time}). يُرجى اختيار تاريخ آخر." },
+      "planner.noTimesShort": { en: "No party times", ar: "لا توجد أوقات متاحة" },
+      "form.photoTooBig": { en: "This photo is too big. Please try a smaller one.", ar: "الصورة كبيرة جدًا. يُرجى تجربة صورة أصغر." },
+      "form.checkFailed": { en: "The security check didn't pass. Please try again.", ar: "لم ينجح التحقق الأمني. يُرجى المحاولة مرة أخرى." },
+      "form.closed": { en: "Reviews can't be sent right now. Please try again later.", ar: "لا يمكن إرسال التقييمات حاليًا. يُرجى المحاولة لاحقًا." },
+      "share.link": { en: "Link to this game", ar: "رابط هذه اللعبة" },
+      "share.whatsapp": { en: "Share on WhatsApp", ar: "شارك على واتساب" },
       "game.fullscreen": { en: "View full screen", ar: "عرض بملء الشاشة" },
       "game.prices": { en: "Prices", ar: "الأسعار" },
       "game.noMedia": { en: "Photos coming soon", ar: "الصور قريبًا" },
@@ -171,8 +189,8 @@
       "status.open": { en: "Open now", ar: "مفتوح الآن" },
       "status.closed": { en: "Closed now", ar: "مغلق الآن" },
       "status.opensAt": { en: "Opens at {time}", ar: "يفتح الساعة {time}" },
-      "status.opensDay": { en: "Opens {day} at {time}", ar: "يفتح {day} الساعة {time}" },
-      "status.closesAt": { en: "Closes at {time}", ar: "يغلق الساعة {time}" },
+      "status.opensDay": { en: "Opens {day} at {time}", ar: "يفتح يوم {day} الساعة {time}" },
+      "status.closesAt": { en: "Closes at {time}", ar: "يغلق عند {time}" },
 
       "day.sun": { en: "Sunday", ar: "الأحد" },
       "day.mon": { en: "Monday", ar: "الاثنين" },
@@ -214,18 +232,18 @@
       },
       "form.noContact": {
         en: "Please don't write phone numbers, emails or links.",
-        ar: "يرجى عدم كتابة أرقام هواتف أو بريد إلكتروني أو روابط."
+        ar: "يُرجى عدم كتابة أرقام هواتف أو بريد إلكتروني أو روابط."
       },
       "form.submit": { en: "Send review", ar: "أرسل التقييم" },
-      "form.sending": { en: "Sending…", ar: "جاري الإرسال…" },
+      "form.sending": { en: "Sending…", ar: "جارٍ الإرسال…" },
       "form.thanks": {
         en: "Thank you! Your review will appear after we check it.",
         ar: "شكرًا إلك! رح يظهر تقييمك بعد ما نراجعه."
       },
-      "form.error": { en: "Something went wrong. Please try again.", ar: "حدث خطأ ما. يرجى المحاولة مرة أخرى." },
+      "form.error": { en: "Something went wrong. Please try again.", ar: "حدث خطأ ما. يُرجى المحاولة مرة أخرى." },
       "form.tooMany": {
         en: "Too many reviews were sent today. Please try again tomorrow.",
-        ar: "تم إرسال عدد كبير من التقييمات اليوم. يرجى المحاولة غدًا."
+        ar: "تم إرسال عدد كبير من التقييمات اليوم. يُرجى المحاولة غدًا."
       },
       "form.cancel": { en: "Cancel", ar: "إلغاء" },
       "form.removePhoto": { en: "Remove photo", ar: "إزالة الصورة" },
@@ -267,14 +285,15 @@
         title: { en: "Epic birthday parties", ar: "أعياد ميلاد ولا أروع" },
         text: {
           en: "Laser Tag, VR and more, all in one party they'll be talking about for months.",
-          ar: "ليزر تاغ وVR وأكثر… بحفلة وحدة رح يضلّوا يحكوا عنها لشهور."
+          ar: "ليزر تاغ وألعاب VR وغيرها… بحفلة وحدة رح يضلّوا يحكوا عنها لشهور."
         },
         button: { en: "Book now", ar: "احجز هلّأ" },
         image: null
       }
     },
 
-    /* Birthday party extras, rules and planner limits */
+    /* Birthday party extras, rules and planner limits.
+       In the rules and FAQ answers, {hours} = maxHours and {time} = latestEnd (filled in by the site). */
     party: {
       extras: [
         { id: "decorations", name: { en: "Balloons & birthday decorations", ar: "بالونات وزينة عيد الميلاد" }, price: 35, per: "party" },
@@ -282,11 +301,11 @@
       ],
       rules: [
         { en: "No extra cover charge.", ar: "لا توجد رسوم دخول إضافية." },
-        { en: "Parties last up to 2 hours.", ar: "مدة الحفلة ساعتان كحد أقصى." },
+        { en: "Parties last up to {hours} hours.", ar: "عدد ساعات الحفلة {hours} كحد أقصى." },
         { en: "Decorations are welcome, but fireworks aren't allowed.", ar: "يُسمح بإحضار الزينة، ويُمنع استخدام الألعاب النارية." },
         { en: "We don't provide food, cake or drinks. You're welcome to bring your own.", ar: "لا نوفّر الطعام أو الكيك أو المشروبات، ويمكنكم إحضارها معكم." },
         { en: "An adult must supervise all children.", ar: "يجب أن يكون جميع الأطفال تحت إشراف شخص بالغ." },
-        { en: "Parties must end by 6:00 PM.", ar: "يجب أن تنتهي الحفلة بحلول الساعة 6:00 مساءً." }
+        { en: "Parties must end by {time}.", ar: "يجب أن تنتهي الحفلة بحلول الساعة {time}." }
       ],
       poster: "images/party/birthday-poster.jpg",
       kids: { min: 1, max: 60, default: 10 },
@@ -312,10 +331,10 @@
     faq: [
       {
         id: "location-parking",
-        q: { en: "Where are you, and is there parking?", ar: "أين تقعون، وهل تتوفر مواقف للسيارات؟" },
+        q: { en: "Where are you, and is there parking?", ar: "أين موقعكم، وهل تتوفر مواقف للسيارات؟" },
         a: {
           en: "We're at The Boulevard in Abdali, Amman, and there's free parking.",
-          ar: "نقع في البوليفارد في العبدلي، عمّان، وتتوفر مواقف سيارات مجانية."
+          ar: "نحن في البوليفارد بمنطقة العبدلي في عمّان، وتتوفر مواقف سيارات مجانية."
         },
         draft: false
       },
@@ -323,8 +342,8 @@
         id: "opening-hours",
         q: { en: "When are you open?", ar: "ما هي أوقات الدوام؟" },
         a: {
-          en: "Saturday from 12 PM to midnight, and Sunday to Friday from 2 PM to midnight.",
-          ar: "يوم السبت من الساعة 12 ظهرًا حتى منتصف الليل، ومن الأحد إلى الجمعة من الساعة 2 بعد الظهر حتى منتصف الليل."
+          en: "You'll find our opening hours for every day of the week in the Opening hours section on this page.",
+          ar: "تجد أوقات الدوام لكل أيام الأسبوع في قسم «أوقات الدوام» في هذه الصفحة."
         },
         draft: false
       },
@@ -342,7 +361,7 @@
         q: { en: "Do I need to book, or can I walk in?", ar: "هل أحتاج إلى حجز مسبق، أم يمكنني الحضور مباشرة؟" },
         a: {
           en: "You're welcome to walk in during opening hours. For groups and parties, message us on WhatsApp to book.",
-          ar: "يمكنك زيارتنا خلال أوقات الدوام. أما للمجموعات والحفلات، فراسلنا على واتساب للحجز."
+          ar: "يمكنك الحضور مباشرةً خلال أوقات الدوام دون حجز مسبق. أما للمجموعات والحفلات، فراسلنا على واتساب للحجز."
         },
         draft: true
       },
@@ -368,8 +387,8 @@
         id: "party-length",
         q: { en: "How long can a party last?", ar: "كم يمكن أن تستمر الحفلة؟" },
         a: {
-          en: "Up to 2 hours, and it must end by 6:00 PM.",
-          ar: "ساعتان كحد أقصى، ويجب أن تنتهي بحلول الساعة 6:00 مساءً."
+          en: "Up to {hours} hours, and it must end by {time}.",
+          ar: "عدد ساعات الحفلة {hours} كحد أقصى، ويجب أن تنتهي بحلول الساعة {time}."
         },
         draft: false
       },
@@ -377,8 +396,8 @@
         id: "decorations",
         q: { en: "Can we decorate?", ar: "هل يمكننا تزيين المكان؟" },
         a: {
-          en: "Yes, decorations are welcome, but fireworks aren't allowed. You can also add our balloons and birthday decorations for 35 JOD.",
-          ar: "نعم، الزينة مرحّب بها، لكن يُمنع استخدام الألعاب النارية. ويمكنك أيضًا إضافة البالونات وزينة عيد الميلاد من عندنا مقابل 35 د.أ."
+          en: "Yes, decorations are welcome, but fireworks aren't allowed. You can also order our balloons and birthday decorations: just pick them under Extras in the party planner.",
+          ar: "نعم، الزينة مرحّب بها، لكن يُمنع استخدام الألعاب النارية. ويمكنكم أيضًا طلب البالونات وزينة عيد الميلاد من عندنا: ما عليكم سوى اختيارها من الإضافات في مخطط الحفلة."
         },
         draft: false
       },
@@ -386,8 +405,8 @@
         id: "laser-tag-length",
         q: { en: "How long is a Laser Tag game?", ar: "كم مدة لعبة الليزر تاغ؟" },
         a: {
-          en: "You can choose 15, 20, 30 or 60 minutes, for 5, 7, 10 or 15 JOD.",
-          ar: "يمكنك الاختيار بين 15 أو 20 أو 30 أو 60 دقيقة، بسعر 5 أو 7 أو 10 أو 15 د.أ."
+          en: "You can choose 15, 20, 30 or 60 minutes. Open Laser Tag in Our games to see the price of each option, or ask us on WhatsApp.",
+          ar: "يمكنك اختيار 15 أو 20 أو 30 أو 60 دقيقة. افتح لعبة الليزر تاغ في قسم «ألعابنا» لتعرف سعر كل خيار، أو اسألنا على واتساب."
         },
         draft: false
       },
@@ -432,7 +451,7 @@
         title: { en: "Message us on WhatsApp", ar: "راسلنا على واتساب" },
         text: {
           en: "Send the date, time and number of people. The buttons on this site type the message for you.",
-          ar: "أرسل لنا التاريخ والوقت وعدد الأشخاص. أزرار الموقع تكتب الرسالة عنك."
+          ar: "أرسل لنا التاريخ والوقت وعدد الأشخاص. أزرار الموقع تكتب لك الرسالة تلقائيًا."
         }
       },
       {
@@ -445,7 +464,7 @@
         title: { en: "Come and play!", ar: "تعال والعب!" },
         text: {
           en: "Head to The Boulevard in Abdali and get ready for your next level.",
-          ar: "تعال على البوليفارد في العبدلي وجهّز حالك للمستوى الجاي."
+          ar: "توجّه إلى البوليفارد في العبدلي، واستعد لمستواك التالي."
         }
       }
     ],

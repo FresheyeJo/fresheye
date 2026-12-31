@@ -58,6 +58,8 @@
     }
     addKids(el, children);
     if (value !== undefined) el.value = value;
+    // Screen readers hear that a link opens a new tab (the ↗ sign shows it on screen).
+    if (tag === "a" && el.target === "_blank" && !el.hasAttribute("aria-label") && el.textContent.trim() && !/new tab/i.test(el.textContent)) el.setAttribute("aria-label", el.textContent.trim() + " (opens in a new tab)");
     if (ref) ref(el);
     return el;
   }
@@ -69,6 +71,7 @@
   // Only same-site paths, https links, and in-page pictures are ever put into href/src.
   function safeUrl(u) {
     u = String(u == null ? "" : u).trim();
+    if (/[\u0000-\u0020\u007f\\]/.test(u)) return "";
     if (/^\/(?!\/)/.test(u) || u.charAt(0) === "#" || /^https:\/\/[^\s]+$/i.test(u) || /^blob:/.test(u) || /^data:image\/(png|jpeg|webp);/.test(u)) return u;
     return "";
   }
@@ -94,6 +97,26 @@
   }
   function uniqueId(base, taken) { base = base || "item"; let id = base, n = 2; while (taken.has(id)) id = base + "-" + n++; taken.add(id); return id; }
   function toWestern(s) { return String(s == null ? "" : s).replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x6F0)); }
+
+  // Phone numbers. The website keeps them as digits with Jordan's 962 (962799070409, the same rule as
+  // the Worker). "079 907 0409", "+962 79…" and "00962…" are all fine to type. "" = doesn't look right.
+  function normWhatsapp(v) {
+    let s = toWestern(v).replace(/[^\d+]/g, "");
+    if (s.charAt(0) === "+") s = s.slice(1);
+    else if (s.slice(0, 2) === "00") s = s.slice(2);
+    else if (s.slice(0, 2) === "07") s = "962" + s.slice(1);
+    else if (/^7\d{8}$/.test(s)) s = "962" + s;
+    s = s.replace(/\D/g, "");
+    return /^\d{8,15}$/.test(s) ? s : "";
+  }
+  // Shows a number the way people in Jordan write it: 962799070409 → "079 907 0409".
+  function localPhone(v) {
+    const d = normWhatsapp(v);
+    if (!d) return String(v == null ? "" : v).trim();
+    if (/^9627\d{8}$/.test(d)) { const s = "0" + d.slice(3); return s.slice(0, 3) + " " + s.slice(3, 6) + " " + s.slice(6); }
+    if (/^962[2-6]\d{7}$/.test(d)) { const s = "0" + d.slice(3); return s.slice(0, 2) + " " + s.slice(2, 5) + " " + s.slice(5); }
+    return "+" + d;
+  }
 
   // Prices: "4" → 4, "0.5" → 0.5, "" → null (= "Ask us"), anything else → NaN (shown as a mistake).
   function parseAmount(s) {
@@ -302,6 +325,7 @@
     else if (r && key && r.value !== undefined) S.settings[key] = r.value;
     if (key) { if (r && r.value !== undefined) S.saved[key] = r.value; else delete S.saved[key]; }
     normaliseSettings();
+    paintPriceNotes();
   }
   function replaceItem(kind, item) {
     const list = S[kind];
@@ -315,19 +339,25 @@
 
   /* ================= 3. Messages and dialogs ================= */
 
-  function toast(text, type) {
-    const box = $("#toasts");
+  // A short message at the top. action (optional): {label, run} adds a button, for example "Undo".
+  // Errors go into #alerts (read out at once by screen readers), everything else into #toasts.
+  function toast(text, type, action) {
+    const box = $(type === "error" ? "#alerts" : "#toasts") || $("#toasts");
     if (!box) return;
     // The red "Sign in again" bar already says this; don't repeat it in a message over the header.
     const banner = $("#banner");
     if (type === "error" && banner && !banner.hidden && (text === EXPIRED_MSG || /sign in again/i.test(String(text)))) return;
-    const t = h("div", { class: ["toast", "toast-" + (type || "info")], role: type === "error" ? "alert" : "status" }, [
+    // The same message again (for example "New order saved." after each move) replaces the old one.
+    document.querySelectorAll(".toast").forEach((old) => { if (old.dataset.text === String(text)) old.remove(); });
+    const t = h("div", { class: ["toast", "toast-" + (type || "info")], "data-text": String(text) }, [
       h("span", { class: "toast-text", text }),
+      action ? h("button", { type: "button", class: "btn btn-small toast-act", text: action.label, on: { click: () => { t.remove(); action.run(); } } }) : null,
       h("button", { type: "button", class: "toast-x", "aria-label": "Close this message", text: CROSS, on: { click: () => t.remove() } }),
     ]);
     box.appendChild(t);
-    setTimeout(() => t.remove(), type === "error" ? 12000 : 4000);
-    while (box.children.length > 3) box.firstChild.remove();
+    setTimeout(() => t.remove(), type === "error" ? 12000 : action ? 9000 : 4000);
+    const all = document.querySelectorAll(".toast");
+    for (let i = 0; i < all.length - 3; i++) all[i].remove();
   }
 
   // ask({title, text, ok, cancel, danger}) → Promise<true|false>, using a proper pop-up window.
@@ -372,9 +402,11 @@
 
   /* ================= 4. Unsaved changes ================= */
 
+  // bar = the Save bar of that part, so the "Unsaved" pill at the top can take the owner there.
   const Dirty = {
     map: new Map(),
-    set(id, label, tab) { this.map.set(id, { label, tab }); this.paint(); },
+    turn: 0,
+    set(id, label, tab, bar) { this.map.set(id, { label, tab, bar }); this.paint(); },
     clear(id) { if (this.map.delete(id)) this.paint(); },
     reset() { this.map.clear(); this.paint(); },
     any() { return this.map.size > 0; },
@@ -384,12 +416,35 @@
       if (el) {
         const labels = Array.from(this.map.values()).map((v) => v.label);
         el.hidden = !labels.length;
-        el.textContent = labels.length ? "Unsaved: " + labels.join(", ") : "";
+        el.replaceChildren();
+        if (labels.length) addKids(el, [h("span", { class: "dirty-text", text: "Unsaved: " + labels.join(", ") }), h("span", { class: "dirty-go", text: "Go to Save \u203A" })]);
+        el.title = labels.length > 1 ? "Press again to go to the next part with unsaved changes" : "";
       }
       paintTabs();
     },
+    // Opens the tab and part with unsaved changes and puts the keyboard on its Save button.
+    // With several, each press goes to the next one (the open tab first).
+    go() {
+      const list = Array.from(this.map.values()).filter((v) => v.bar);
+      if (!list.length) return;
+      list.sort((a, b) => (b.tab === currentTab) - (a.tab === currentTab));
+      const v = list[this.turn++ % list.length];
+      showTab(v.tab);
+      revealEl(v.bar);
+      v.bar.scrollIntoView({ block: "nearest" });
+      const saveB = v.bar.querySelector(".btn-save");
+      if (saveB) saveB.focus({ preventScroll: true });
+      v.bar.classList.remove("flash");
+      void v.bar.offsetWidth; // restart the glow
+      v.bar.classList.add("flash");
+    },
   };
   window.addEventListener("beforeunload", (e) => { if (Dirty.any()) { e.preventDefault(); e.returnValue = ""; } });
+  // Parts of a tab that are hidden behind a chip (for example Site & texts → FAQ) know how to show
+  // themselves: el.revealMe(). This opens every hidden part around el.
+  function revealEl(el) {
+    for (let a = el; a && a !== document.body; a = a.parentElement) if (a.hidden && a.revealMe) a.revealMe();
+  }
 
   /* ================= 5. Form building blocks ================= */
 
@@ -533,14 +588,23 @@
     el.addEventListener("input", () => onValue(el.value));
     return el;
   }
+  // Five star buttons. Keyboard: Tab reaches the chosen star, the arrow keys change it.
   function starInput(value, onChange) {
     const wrap = h("div", { class: "star-input", role: "radiogroup", "aria-label": "Stars" });
     let cur = value || 5;
+    const pickStar = (n, focus) => { cur = Math.max(1, Math.min(5, n)); paint(); onChange(cur); if (focus) btns[cur - 1].focus(); };
+    const keys = (e) => {
+      const k = e.key;
+      const n = k === "ArrowRight" || k === "ArrowUp" ? cur + 1 : k === "ArrowLeft" || k === "ArrowDown" ? cur - 1 : k === "Home" ? 1 : k === "End" ? 5 : 0;
+      if (!n) return;
+      e.preventDefault();
+      pickStar(n, true);
+    };
     const btns = [1, 2, 3, 4, 5].map((n) => h("button", {
       type: "button", class: "star-btn", role: "radio", "aria-label": n + (n === 1 ? " star" : " stars"),
-      on: { click: () => { cur = n; paint(); onChange(n); } },
+      on: { click: () => pickStar(n), keydown: keys },
     }, "★"));
-    function paint() { btns.forEach((b, i) => { b.classList.toggle("on", i < cur); b.setAttribute("aria-checked", String(i + 1 === cur)); }); }
+    function paint() { btns.forEach((b, i) => { b.classList.toggle("on", i < cur); b.setAttribute("aria-checked", String(i + 1 === cur)); b.tabIndex = i + 1 === cur ? 0 : -1; }); }
     paint();
     addKids(wrap, btns);
     return wrap;
@@ -575,14 +639,17 @@
     let draft = null, dirty = false, busy = false;
     const body = h("div", { class: "card-body" });
     const resetB = o.allowReset === false ? null : btn("Reset to starting content", reset, "btn-ghost btn-small");
-    const bar = saveBar({ onSave: save, onUndo: undo, saveText: o.saveText, extra: resetB });
+    // The Save bar stays at the bottom of the screen while this box is on screen.
+    // "Reset" sits just below it (not in the sticky bar), away from Save.
+    const bar = saveBar({ onSave: save, onUndo: undo, saveText: o.saveText, cls: "save-sticky" });
     const el = h("section", { class: ["card", o.cls], id: "sec-" + o.key }, [
       h("h2", { class: "card-title", text: o.title }),
       o.intro ? h("p", { class: "card-intro", text: o.intro }) : null,
       body, bar.el,
+      resetB ? h("div", { class: "card-foot" }, resetB) : null,
     ]);
     const ctx = { refresh: paintBody, get draft() { return draft; }, mark };
-    function mark() { if (dirty) return; dirty = true; Dirty.set(id, o.title, o.tab); bar.dirty(true); }
+    function mark() { if (dirty) return; dirty = true; Dirty.set(id, o.title, o.tab, bar.el); bar.dirty(true); }
     function current() {
       const v = S.settings[o.key];
       const base = v !== undefined ? v : S.defaults[o.key] !== undefined ? S.defaults[o.key] : o.empty;
@@ -597,7 +664,7 @@
     }
     async function save() {
       if (busy) return;
-      const problem = o.validate ? await o.validate(draft) : null;
+      const problem = o.validate ? await o.validate(draft, ctx) : null;
       if (problem === CANCEL) return;
       if (problem) { bar.error(problem); toast(problem, "error"); return; }
       busy = true; bar.busy(true);
@@ -866,7 +933,7 @@
   function editorDirty(id, label, tab, bar) {
     let dirty = false;
     return {
-      mark() { if (dirty) return; dirty = true; Dirty.set(id, label, tab); bar.dirty(true); },
+      mark() { if (dirty) return; dirty = true; Dirty.set(id, label, tab, bar.el); bar.dirty(true); },
       clean() { dirty = false; Dirty.clear(id); bar.dirty(false); },
       isDirty: () => dirty,
     };
@@ -928,8 +995,11 @@
   function canvasBlob(c, type, q) {
     return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new ApiError("The picture couldn't be prepared. Please try another one."))), type, q));
   }
-  // Makes the photo smaller (max 1600 px, JPEG 0.82) plus a 640 px version. Drawing it again on a
-  // canvas also removes the hidden information in the file (EXIF, including GPS location).
+  // Makes the photo smaller (longest side at most 1600 px, JPEG 0.82) plus a smaller copy with the
+  // longest side at most 1280 px (JPEG 0.78) for cards and phones. Photos that are already 1280 px
+  // or smaller use one file for both. Drawing it again on a canvas also removes the hidden
+  // information in the file (EXIF, including GPS location).
+  const SMALL_SIDE = 1280;
   async function preparePhoto(file, o) {
     o = o || {};
     const max = o.max || 1600;
@@ -941,7 +1011,7 @@
       const big = drawScaled(dec.src, dec.w, dec.h, max, bg, isSvg(file));
       const main = await canvasBlob(big, type, 0.82);
       let thumb = null;
-      if (o.thumb !== false && Math.max(big.width, big.height) > 640) thumb = await canvasBlob(drawScaled(big, big.width, big.height, 640, bg), type, 0.8);
+      if (o.thumb !== false && Math.max(big.width, big.height) > SMALL_SIDE) thumb = await canvasBlob(drawScaled(big, big.width, big.height, SMALL_SIDE, bg), type, 0.78);
       return { main, thumb, w: big.width, h: big.height, type };
     } finally { dec.close(); }
   }
@@ -1155,10 +1225,12 @@
 
   // Photos and videos of one game or package: upload (several at once), remove, reorder.
   // Works on o.items (the editor's list). The first photo is the card photo.
-  // o: {items, onChange(what, mediaItem), allowVideo}
+  // o: {items, onChange(what, mediaItem), allowVideo, saveName (the editor's Save button text)}
   function mediaManager(o) {
     const items = o.items;
     const allowVideo = o.allowVideo !== false;
+    const saveName = "\"" + (o.saveName || "Save") + "\"";
+    let doneOk = 0, doneFail = 0; // counts for the "upload finished" message
     const grid = h("ul", { class: "media-grid" });
     const queue = h("ul", { class: "upload-queue", "aria-live": "polite" });
     const inputEl = fileInput(allowVideo ? "image/*,video/mp4,video/quicktime,.heic,.heif,.mp4,.mov,.m4v" : "image/*,.heic,.heif", true);
@@ -1204,13 +1276,24 @@
           paint();
           o.onChange("add", m);
           r.done();
+          doneOk++;
         } catch (e) {
           r.fail(e.message || "The upload didn't work. Please try again.");
-          if (e.expired) { rows.forEach((x) => { if (x.r !== r) x.r.fail("Not uploaded: please sign in again first."); }); break; }
+          doneFail++;
+          if (e.expired) {
+            const at = rows.findIndex((y) => y.r === r);
+            rows.slice(at + 1).forEach((x) => { x.r.fail("Not uploaded: please sign in again first."); doneFail++; });
+            break;
+          }
         }
       }
       busy--;
-      if (!busy) toast("Upload finished. Press Save to keep the new photos.", "info");
+      if (!busy) {
+        const what = (n) => n + (n === 1 ? " file" : " files");
+        if (doneOk) toast(what(doneOk) + " uploaded" + (doneFail ? ", " + what(doneFail) + " didn't work (see the red message)" : "") + ". Press " + saveName + " to keep " + (doneOk === 1 ? "it" : "them") + ".", doneFail ? "error" : "info");
+        else if (doneFail) toast("Nothing was uploaded. The red message explains why.", "error");
+        doneOk = 0; doneFail = 0;
+      }
     }
     function move(from, to, act) {
       if (to < 0 || to >= items.length || from === to) return;
@@ -1222,7 +1305,16 @@
       const [m] = items.splice(i, 1);
       paint(Math.min(i, items.length - 1), "remove");
       o.onChange("remove", m);
-      toast("Removed. Press Save to keep this change.", "info");
+      const kind = m && m.type === "video" ? "Video" : "Photo";
+      toast(kind + " removed. Press " + saveName + " to keep this change.", "info", {
+        label: "Undo",
+        run: () => {
+          if (items.indexOf(m) >= 0) return;
+          items.splice(Math.min(i, items.length), 0, m);
+          paint(i, "remove");
+          o.onChange("add", m);
+        },
+      });
     }
     async function changeCover(m) {
       const inp = fileInput("image/*,.heic,.heif", false);
@@ -1261,7 +1353,8 @@
             iconBtn(RIGHT, "Move " + kind + " " + (i + 1) + " later", () => move(i, i + 1, "right"), { disabled: i === n - 1, "data-act": "right" }),
             iconBtn(CROSS, "Remove " + kind + " " + (i + 1), () => remove(i), { class: "icon-danger", "data-act": "remove" }),
           ]),
-          m.type === "video" ? btn("Change cover", () => changeCover(m), "btn-small btn-ghost btn-block") : null,
+          m.type === "video" ? btn("Change cover", () => changeCover(m), "btn-small btn-ghost btn-block", { "aria-label": "Change the cover picture of video " + (i + 1) }) : null,
+          m.type === "image" && i !== firstImg ? btn("Make card photo", () => move(i, 0, "left"), "btn-small btn-ghost btn-block", { "aria-label": "Make photo " + (i + 1) + " the card photo" }) : null,
         ]));
       });
       if (!items.length) grid.appendChild(h("li", { class: "media-empty", text: "No photos yet. The website shows a placeholder picture until you add one." }));
@@ -1273,9 +1366,11 @@
   }
 
   // One picture (logo, poster, review photo…). onChange(ref) gets the new path or null.
-  // o: {value, onChange, nullable, defaultValue, format ("jpeg"|"png"), max, emptyText, removeText, wide}
+  // o: {value, onChange, nullable, defaultValue, format ("jpeg"|"png"), max, emptyText, removeText, wide,
+  //     keepText (what to press to keep a change; default "Press Save to keep it.")}
   function imagePicker(o) {
     let cur = o.value || null;
+    const keep = o.keepText || "Press Save to keep it.";
     const wrap = h("div", { class: ["picker", o.wide && "picker-wide"] });
     const inputEl = fileInput("image/*,.heic,.heif" + (o.format === "png" ? ",.svg" : ""), false);
     const status = h("p", { class: "picker-status", role: "status" });
@@ -1289,7 +1384,7 @@
         const m = await uploadPhoto(f, (x) => { prog.value = x; }, (t) => { status.textContent = t; }, { format: o.format, max: o.max, thumb: false });
         cur = m.src;
         o.onChange(cur, m);
-        status.textContent = "Uploaded. Press Save to keep it.";
+        status.textContent = "Uploaded. " + keep;
       } catch (e) {
         status.textContent = e.message;
         toast(e.message, "error");
@@ -1304,8 +1399,8 @@
         h("div", { class: "picker-preview" }, cur ? pic(cur, "", "picker-img") : h("span", { class: "picker-empty", text: o.emptyText || "No picture" })),
         h("div", { class: "actions" }, [
           btn(cur ? "Replace picture" : "Upload a picture", () => inputEl.click(), "btn-small"),
-          o.nullable && cur ? btn(o.removeText || "Remove picture", () => { cur = null; o.onChange(null); status.textContent = "Removed. Press Save to keep this change."; paint(); }, "btn-small btn-danger-ghost") : null,
-          o.defaultValue && cur !== o.defaultValue ? btn("Use the starting picture", () => { cur = o.defaultValue; o.onChange(cur); status.textContent = "Press Save to keep this change."; paint(); }, "btn-small btn-ghost") : null,
+          o.nullable && cur ? btn(o.removeText || "Remove picture", () => { cur = null; o.onChange(null); status.textContent = "Removed. " + keep; paint(); }, "btn-small btn-danger-ghost") : null,
+          o.defaultValue && cur !== o.defaultValue ? btn("Use the starting picture", () => { cur = o.defaultValue; o.onChange(cur); status.textContent = keep; paint(); }, "btn-small btn-ghost") : null,
         ]),
         prog, status, inputEl,
       ]);
@@ -1375,9 +1470,38 @@
       mark();
     })));
   }
-  function draftNotice() {
-    return notice("We wrote this text as a starting point. Please read it and change anything that isn't right. This note goes away when you press Save.", "draft");
+  // "Please check the text" note. It stays until the owner changes the text or confirms it,
+  // so saving only a new price doesn't remove it. onOk() runs when "The text is correct" is pressed.
+  function draftNotice(onOk) {
+    const el = h("div", { class: "notice notice-draft draft-box" }, [
+      h("p", { text: "We wrote this text as a starting point. Please read it and change anything that isn't right. This note goes away when you change the text, or press \"The text is correct\" and then save." }),
+      btn("The text is correct", () => { onOk(); el.remove(); }, "btn-small"),
+    ]);
+    return el;
   }
+  // What else goes when a game or package is deleted (for the "Delete …?" question).
+  function deleteNote(it, isGame) {
+    const up = (r) => RE_UPLOAD.test(String(r || ""));
+    const media = arr(it && it.media);
+    const photos = media.filter((m) => m.type !== "video" && up(m.src)).length;
+    const videos = media.filter((m) => m.type === "video" && up(m.src)).length;
+    const n = (k, w) => k + " " + w + (k === 1 ? "" : "s");
+    const parts = [];
+    if (photos || videos) parts.push("The " + [photos && n(photos, "photo"), videos && n(videos, "video")].filter(Boolean).join(" and ") + " you uploaded for it " + (photos + videos === 1 ? "is" : "are") + " deleted too.");
+    if (isGame && it && heroIds().indexOf(it.id) >= 0) parts.push("It's also taken out of the scroll hero.");
+    return parts.join(" ");
+  }
+  // Notes that only show while "Hide all prices" is on. cond() (optional) must also be true.
+  const priceNotes = new Set();
+  function hiddenPricesNote(text, cond) {
+    const el = notice(text, "warn");
+    el.cond = cond || null;
+    priceNotes.add(el);
+    paintPriceNote(el);
+    return el;
+  }
+  function paintPriceNote(el) { el.hidden = !(S.settings.features.hidePrices && (!el.cond || el.cond())); }
+  function paintPriceNotes() { for (const el of priceNotes) { if (!el.isConnected) priceNotes.delete(el); else paintPriceNote(el); } }
   // A read-only box with a link + Copy button (for Instagram bio and stories).
   function linkBox(label, path) {
     const url = location.origin + path;
@@ -1501,29 +1625,33 @@
     if (draft.heroImage === undefined) draft.heroImage = null;
     let inHero = !isNew && heroIds().indexOf(game.id) >= 0;
     let busy = false;
-    const bar = saveBar({ onSave: save, saveText: isNew ? "Add this game" : "Save game", cls: "save-sticky" });
+    const saveText = isNew ? "Add this game" : "Save game";
+    const bar = saveBar({ onSave: save, saveText, cls: "save-sticky" });
     const d = editorDirty("game:" + (isNew ? "new" : game.id), isNew ? "New game" : "Game: " + L(game.name), "games", bar);
     const mark = d.mark;
+    // The "Please check the text" note only goes away when the texts were changed or confirmed.
+    let textChecked = false;
+    const textMark = () => { textChecked = true; mark(); };
     const heroPick = heroChooser({ media: () => draft.media, value: draft.heroImage, onChange: (ref) => { draft.heroImage = ref; mark(); } });
     const titleEl = h("h2", { class: "editor-title", tabindex: "-1", text: isNew ? "New game" : "Edit: " + L(game.name) });
     const el = h("div", { class: "editor" }, [
       h("div", { class: "editor-top" }, [btn("← Back to all games", () => done.close(), "btn-ghost"), titleEl]),
-      draft.draft ? draftNotice() : null,
+      draft.draft ? draftNotice(textMark) : null,
       card("Basics", null, [
         switchRow("Show this game on the website", draft.visible !== false, (v) => { draft.visible = v; mark(); }, "Turn off to hide it without deleting it."),
         field("Category", select(CATEGORIES, draft.category || "vr", (v) => { draft.category = v; mark(); }), { hint: "Used for the filter buttons above the games." }),
-        l10nField("Name", draft, "name", { max: 80, onChange: mark }),
-        l10nField("Short line", draft, "short", { max: 140, onChange: mark, hint: "One exciting sentence, shown on the game card and in the scroll hero." }),
-        l10nField("Description", draft, "description", { max: 1200, multiline: true, rows: 7, onChange: mark, hint: "Shown when someone opens the game. Each new line starts a new paragraph." }),
+        l10nField("Name", draft, "name", { max: 80, onChange: textMark }),
+        l10nField("Short line", draft, "short", { max: 140, onChange: textMark, hint: "One exciting sentence, shown on the game card and in the scroll hero." }),
+        l10nField("Description", draft, "description", { max: 1200, multiline: true, rows: 7, onChange: textMark, hint: "Shown when someone opens the game. Each new line starts a new paragraph." }),
       ]),
       card("Price", null, [
-        S.settings.features.hidePrices ? notice("All prices are hidden on the website right now (Site & texts → Prices).", "warn") : null,
+        hiddenPricesNote("All prices are hidden on the website right now, so visitors see \"Ask us\" instead of these prices. To show them again: Site & texts → Prices."),
         priceEditor(draft, mark),
-        l10nField("Price note (optional)", draft, "priceNote", { max: 80, onChange: mark, hint: "For example \"per person\". Shown next to the price." }),
+        l10nField("Price note (optional)", draft, "priceNote", { max: 80, onChange: textMark, hint: "For example \"per person\". Shown next to the price." }),
       ]),
-      card("Labels", "Small labels shown on the game card.", badgesEditor(draft, GAME_BADGES, mark)),
-      card("Photos and videos", "The first photo is the card photo. Drag the dotted handle, or use " + LEFT + " " + RIGHT + ", to change the order. The game window shows them in this order.",
-        mediaManager({ items: draft.media, onChange: (what, m) => {
+      card("Labels", "Small labels shown on the game card. \"Temporarily closed\" and \"Coming soon\" also take away the Book button.", badgesEditor(draft, GAME_BADGES, mark)),
+      card("Photos and videos", "The first photo is the card photo. Drag the dotted handle, or use " + LEFT + " " + RIGHT + ", to change the order, or press \"Make card photo\" under a photo. The game window shows them in this order.",
+        mediaManager({ items: draft.media, saveName: saveText, onChange: (what, m) => {
           if (what === "remove" && m && (m.src === draft.heroImage || m.poster === draft.heroImage)) draft.heroImage = null;
           mark();
           heroPick.set(draft.heroImage);
@@ -1545,7 +1673,7 @@
       if (problem) { bar.error(problem); toast(problem, "error"); return; }
       busy = true; bar.busy(true);
       const item = clone(draft);
-      item.draft = false;
+      item.draft = !!draft.draft && !textChecked;
       if (isNew) delete item.id;
       try {
         const r = isNew
@@ -1577,7 +1705,7 @@
       info: gameInfo,
       thumbOf: (g) => cardPicRef(g.media) || g.heroImage,
       onEdit: (g) => openEditor(g),
-      deleteText: () => "Its photos and videos uploaded here are deleted too, and it's taken out of the scroll hero.",
+      deleteText: (g) => deleteNote(g, true),
       afterDelete: async () => {
         try { await refreshParts(["settings"]); if (V.hero) V.hero.reload(); } catch (e) { /* the list is still right */ }
       },
@@ -1593,7 +1721,7 @@
         close: () => host.leave(),
         saved: (saved) => { list.paint(); if (V.hero) V.hero.repaintList(); host.swap(() => gameEditor(saved, done)); },
         remove: async (gm) => {
-          const ok = await ask({ title: "Delete " + (L(gm.name) || gm.id) + "?", text: ["Its photos and videos uploaded here are deleted too, and it's taken out of the scroll hero.", "This can't be undone. Tip: switch off \"Show this game on the website\" if you might want it back later."], ok: "Delete", danger: true });
+          const ok = await ask({ title: "Delete " + (L(gm.name) || gm.id) + "?", text: [deleteNote(gm, true), "This can't be undone. Tip: switch off \"Show this game on the website\" if you might want it back later."].filter(Boolean), ok: "Delete", danger: true });
           if (!ok) return;
           try {
             await api("DELETE", "/api/admin/games/" + encodeURIComponent(gm.id));
@@ -1614,6 +1742,8 @@
       listArea.hidden = which !== "list";
       heroView.hidden = which !== "hero";
     });
+    listArea.revealMe = () => nav.pick("list");
+    heroView.revealMe = () => nav.pick("hero");
     addKids(panel, [nav.el, listArea, heroView]);
     nav.pick("list");
     list.paint();
@@ -1649,8 +1779,8 @@
           ...subTitle("Last level: Birthday parties", "Shown after the last game, with a button that goes to the party section."),
           l10nField("Title", draft.final, "title", { max: 80, onChange: mark }),
           l10nField("Text", draft.final, "text", { max: 300, multiline: true, onChange: mark }),
-          l10nField("Button", draft.final, "button", { max: 40, onChange: mark }),
-          field("Picture", imagePicker({
+          l10nField("Button", draft.final, "button", { max: 20, onChange: mark, hint: "Keep it short (up to 20 letters), so it fits on a phone. Empty = the \"Book button in the top bar\" text is used." }),
+          group("Picture", imagePicker({
             value: draft.final.image, nullable: true, removeText: "Remove (use the party photo)",
             defaultValue: S.defaults.hero && S.defaults.hero.final ? S.defaults.hero.final.image : null,
             emptyText: "No picture chosen: a party photo is used.",
@@ -1691,8 +1821,10 @@
       }
       function paint(focusIdx, act) {
         ul.replaceChildren();
+        let shown = 0; // the website shows at most 19 games in the scroll hero (+ the last level)
         draft.games.forEach((id, i) => {
           const g = S.games.find((x) => x.id === id);
+          const tooMany = !!(g && g.visible !== false && ++shown > 19);
           const name = g ? L(g.name) || id : id;
           const chooserBox = h("div", { class: "hero-chooser", hidden: true });
           const changeB = g ? btn("Change picture", () => {
@@ -1710,7 +1842,7 @@
             thumb,
             h("div", { class: "item-info" }, [
               h("p", { class: "item-name", text: "Level " + (i + 1) + ": " + name }),
-              !g ? h("p", { class: "tags" }, tag("This game doesn't exist any more: remove it", "tag-hidden")) : g.visible === false ? h("p", { class: "tags" }, tag("Hidden game: skipped", "tag-hidden")) : null,
+              !g ? h("p", { class: "tags" }, tag("This game doesn't exist any more: remove it", "tag-hidden")) : g.visible === false ? h("p", { class: "tags" }, tag("Hidden game: skipped", "tag-hidden")) : tooMany ? h("p", { class: "tags" }, tag("Not shown: the scroll hero has room for 19 games", "tag-hidden")) : null,
             ]),
             h("div", { class: "item-actions" }, [
               changeB,
@@ -1776,25 +1908,30 @@
     draft.includes = arr(draft.includes).map(l10n);
     draft.media = arr(draft.media);
     let busy = false;
-    const bar = saveBar({ onSave: save, saveText: isNew ? "Add this package" : "Save package", cls: "save-sticky" });
+    const saveText = isNew ? "Add this package" : "Save package";
+    const bar = saveBar({ onSave: save, saveText, cls: "save-sticky" });
     const d = editorDirty("package:" + (isNew ? "new" : pkg.id), isNew ? "New package" : "Package: " + L(pkg.name), "packages", bar);
     const mark = d.mark;
+    // The "Please check the text" note only goes away when the texts were changed or confirmed.
+    let textChecked = false;
+    const textMark = () => { textChecked = true; mark(); };
     const titleEl = h("h2", { class: "editor-title", tabindex: "-1", text: isNew ? "New package" : "Edit: " + L(pkg.name) });
     const el = h("div", { class: "editor" }, [
       h("div", { class: "editor-top" }, [btn("← Back to all packages", () => done.close(), "btn-ghost"), titleEl]),
-      draft.draft ? draftNotice() : null,
+      draft.draft ? draftNotice(textMark) : null,
       card("Basics", null, [
         switchRow("Show this package on the website", draft.visible !== false, (v) => { draft.visible = v; mark(); }),
-        l10nField("Name", draft, "name", { max: 80, onChange: mark, placeholder: { en: "Package 1", ar: "الباقة 1" } }),
+        l10nField("Name", draft, "name", { max: 80, onChange: textMark, placeholder: { en: "Package 1", ar: "الباقة 1" } }),
+        hiddenPricesNote("All prices are hidden on the website right now, so visitors see \"Ask us\" instead of this price. To show prices again: Site & texts → Prices."),
         field("Price per person (JOD)", amountInput(draft.price, (n) => { draft.price = n; mark(); }, "12"), { hint: "Leave empty to show \"Ask us\"." }),
-        l10nField("Description (optional)", draft, "description", { max: 1200, multiline: true, rows: 4, onChange: mark }),
+        l10nField("Description (optional)", draft, "description", { max: 1200, multiline: true, rows: 4, onChange: textMark }),
       ]),
       card("What's included", "One line each, for example \"30 min Laser Tag\". Up to 10 lines.", listEditor({
-        items: draft.includes, itemName: "line", addText: "+ Add a line", max: 10, makeItem: () => l10n(), onChange: mark,
-        renderItem: (x, i) => l10nField("Line " + (i + 1), draft.includes, i, { max: 120, onChange: mark }),
+        items: draft.includes, itemName: "line", addText: "+ Add a line", max: 10, makeItem: () => l10n(), onChange: textMark,
+        renderItem: (x, i) => l10nField("Line " + (i + 1), draft.includes, i, { max: 120, onChange: textMark }),
       })),
       card("Labels", null, badgesEditor(draft, PACKAGE_BADGES, mark)),
-      card("Photos and videos", "The first photo is the card photo.", mediaManager({ items: draft.media, onChange: () => mark() })),
+      card("Photos and videos", "The first photo is the card photo.", mediaManager({ items: draft.media, saveName: saveText, onChange: () => mark() })),
       !isNew ? card("Link to this package", null, linkBox("Link", "/party/" + pkg.id)) : null,
       !isNew ? h("div", { class: "editor-danger" }, [btn("Delete this package", () => done.remove(pkg), "btn-danger-ghost")]) : null,
       bar.el,
@@ -1808,7 +1945,7 @@
       busy = true; bar.busy(true);
       const item = clone(draft);
       item.includes = item.includes.filter((x) => x.en.trim() || x.ar.trim());
-      item.draft = false;
+      item.draft = !!draft.draft && !textChecked;
       if (isNew) delete item.id;
       try {
         const r = isNew
@@ -1834,7 +1971,13 @@
         dr.rules = arr(dr.rules);
         dr.kids = isObj(dr.kids) ? dr.kids : { min: 1, max: 60, default: 10 };
         if (dr.poster === undefined) dr.poster = null;
+        const endMin = toMin(dr.latestEnd || "18:00");
+        const endNow = endMin === null ? "6:00 PM" : endMin % 1440 === 0 ? "midnight" : clock(endMin);
+        const hoursNow = fmtAmount(dr.maxHours) || "2";
+        const posterNote = hiddenPricesNote("Prices are hidden on the website right now, but the poster is still shown, and the prices printed on it can't be hidden. To hide it too, press \"Remove poster\" and then Save.", () => !!dr.poster);
+        const wa = localPhone(S.settings.contact && S.settings.contact.whatsapp);
         return [
+          hiddenPricesNote("All prices are hidden on the website right now: the extras show no price and the party planner shows no total. To show prices again: Site & texts → Prices."),
           ...subTitle("Extras", "Things guests can add to a party, with their price."),
           listEditor({
             items: dr.extras, itemName: "extra", addText: "+ Add an extra", max: 20, onChange: mark,
@@ -1847,28 +1990,30 @@
               ]),
             ],
           }),
-          ...subTitle("Party rules"),
+          ...subTitle("Party rules", "Tip: write {time} where the time parties must end by should go (now " + endNow + "), and {hours} for the longest party in hours (now " + hoursNow + "). The website fills them in from the party planner settings below, so the rules stay right when you change those. For example: \"Parties last up to {hours} hours and must end by {time}.\""),
           listEditor({
             items: dr.rules, itemName: "rule", addText: "+ Add a rule", max: 20, onChange: mark, makeItem: () => l10n(),
             renderItem: (x, i) => l10nField("Rule " + (i + 1), dr.rules, i, { max: 300, multiline: true, rows: 2, onChange: mark }),
           }),
-          ...subTitle("Party poster", "The \"See the poster\" button opens this picture. Remove it to hide the button."),
+          ...subTitle("Party poster", "The \"See the poster\" button opens this picture. Remove it to hide the button. If the poster shows prices, remember to change it when your prices change: \"Hide all prices\" can't hide prices that are part of a picture."),
+          posterNote,
           imagePicker({
             value: dr.poster, nullable: true, removeText: "Remove poster (hides the button)",
             defaultValue: S.defaults.party ? S.defaults.party.poster : null,
             emptyText: "No poster: the button is hidden.",
-            onChange: (ref) => { dr.poster = ref; mark(); },
+            onChange: (ref) => { dr.poster = ref; mark(); paintPriceNote(posterNote); },
           }),
-          ...subTitle("Party planner"),
+          ...subTitle("Party planner", "The planner works out an estimated total and types a WhatsApp message to " + (wa || "your WhatsApp number") + " (Site & texts → Contact)."),
           h("div", { class: "row-3" }, [
             field("Fewest kids", wholeInput(dr.kids.min, (n) => { dr.kids.min = n; mark(); }, 1, 500)),
             field("Most kids", wholeInput(dr.kids.max, (n) => { dr.kids.max = n; mark(); }, 1, 500)),
             field("Starting number", wholeInput(dr.kids.default, (n) => { dr.kids.default = n; mark(); }, 1, 500)),
           ]),
           h("div", { class: "row-2" }, [
-            field("Parties must end by", timeInput(dr.latestEnd || "18:00", (v) => { dr.latestEnd = v; mark(); }), { hint: "For example 6:00 PM." }),
+            field("Parties must end by", timeInput(dr.latestEnd || "18:00", (v) => { dr.latestEnd = v; mark(); }), { hint: "For example 6:00 PM. 00:00 = midnight." }),
             field("Longest party (hours)", amountInput(dr.maxHours, (n) => { dr.maxHours = n; mark(); }, "2"), { hint: "For example 2 or 1.5." }),
           ]),
+          h("p", { class: "hint" }, "The planner only offers start times inside your opening hours, so that the party ends by this time. On short days (for example in Ramadan, if you open in the evening) no time may fit: visitors then see that there are no party times that day. If you want parties on those days, change this time for that period."),
         ];
       },
       validate: (dr) => {
@@ -1911,7 +2056,7 @@
       info: packageInfo,
       thumbOf: (p) => cardPicRef(p.media),
       onEdit: (p) => openEditor(p),
-      deleteText: () => "Its photos and videos uploaded here are deleted too.",
+      deleteText: (pk) => deleteNote(pk, false),
       emptyText: "No packages yet. Press \"+ Add a package\".",
     });
     V.packages = list;
@@ -1924,7 +2069,7 @@
         close: () => host.leave(),
         saved: (saved) => { list.paint(); host.swap(() => packageEditor(saved, done)); },
         remove: async (pk) => {
-          const ok = await ask({ title: "Delete " + (L(pk.name) || pk.id) + "?", text: ["Its photos and videos uploaded here are deleted too.", "This can't be undone. Tip: switch off \"Show this package on the website\" instead if you might want it back."], ok: "Delete", danger: true });
+          const ok = await ask({ title: "Delete " + (L(pk.name) || pk.id) + "?", text: [deleteNote(pk, false), "This can't be undone. Tip: switch off \"Show this package on the website\" instead if you might want it back."].filter(Boolean), ok: "Delete", danger: true });
           if (!ok) return;
           try {
             await api("DELETE", "/api/admin/packages/" + encodeURIComponent(pk.id));
@@ -1944,6 +2089,8 @@
       listArea.hidden = which !== "list";
       partyView.hidden = which !== "party";
     });
+    listArea.revealMe = () => nav.pick("list");
+    partyView.revealMe = () => nav.pick("party");
     addKids(panel, [nav.el, listArea, partyView]);
     nav.pick("list");
     list.paint();
@@ -1972,7 +2119,8 @@
       r.visible === false ? h("p", { class: "tags" }, tag("Hidden", "tag-hidden")) : null,
     ];
   }
-  function featureSwitch(name, label, hint) {
+  // A switch that is saved as soon as it's pressed (no Save button). after() runs once it's saved.
+  function featureSwitch(name, label, hint, after) {
     return switchRow(label, !!S.settings.features[name], async (v, inp) => {
       inp.disabled = true;
       const value = Object.assign({}, clone(S.settings.features));
@@ -1981,6 +2129,8 @@
         const r = await api("PUT", "/api/admin/settings/features", { value });
         applySettings(r, "features");
         toast(label + ": " + (v ? "on" : "off") + ". Saved.", "ok");
+        paintPriceNotes();
+        if (after) after();
       } catch (e) {
         inp.checked = !v;
         toast(e.message, "error");
@@ -2005,7 +2155,7 @@
       isNew ? notice("Copy a real review exactly as the customer wrote it (for example from Google or Instagram). Use their first name and maybe an initial, never a full name or phone number.", "info") : null,
       card(null, null, [
         switchRow("Show this review on the website", draft.visible !== false, (v) => { draft.visible = v; mark(); }),
-        field("Stars", starInput(draft.stars, (n) => { draft.stars = n; mark(); })),
+        group("Stars", starInput(draft.stars, (n) => { draft.stars = n; mark(); })),
         textField("Review text", draft.text, (v) => {
           draft.text = v;
           if (!langTouched) { draft.lang = guessLang(v); langSel.value = draft.lang; }
@@ -2020,7 +2170,7 @@
           field("Date", dateInput(draft.date, (v) => { draft.date = v; mark(); }), { hint: "The website shows the newest reviews first." }),
           field("Game (optional)", gameSelect(draft.gameId, (v) => { draft.gameId = v; mark(); })),
         ]),
-        field("Photo (optional)", imagePicker({ value: draft.photo, nullable: true, emptyText: "No photo", onChange: (ref) => { draft.photo = ref; mark(); } })),
+        group("Photo (optional)", imagePicker({ value: draft.photo, nullable: true, emptyText: "No photo", onChange: (ref) => { draft.photo = ref; mark(); } })),
       ]),
       !isNew ? h("div", { class: "editor-danger" }, [btn("Delete this review", () => done.remove(review), "btn-danger-ghost")]) : null,
       bar.el,
@@ -2096,7 +2246,7 @@
         } finally { busy = false; }
       }
       async function del() {
-        const ok = await ask({ title: "Delete this review?", text: "It will not be published, and its photo is deleted. This can't be undone.", ok: "Delete", danger: true });
+        const ok = await ask({ title: "Delete this review?", text: "It will not be published" + (sd.photo ? ", and the photo sent with it is deleted" : "") + ". This can't be undone.", ok: "Delete", danger: true });
         if (!ok) return;
         try {
           await api("DELETE", "/api/admin/submissions/" + encodeURIComponent(s.id));
@@ -2133,14 +2283,15 @@
         addKids(el, [
           h("h3", { class: "sub-title", text: "Edit before publishing" }),
           flags.length ? h("p", { class: "flag", text: "⚠ " + cap(flags.map(flagText).join(" and ")) + "." }) : null,
-          field("Stars", starInput(e.stars, (n) => { e.stars = n; })),
+          group("Stars", starInput(e.stars, (n) => { e.stars = n; })),
           textField("Review text", e.text, (v) => { e.text = v; if (!langTouched) { e.lang = guessLang(v); langSel.value = e.lang; } }, { multiline: true, rows: 5, max: 1000, dir: "auto" }),
           textField("Name", e.name, (v) => { e.name = v; }, { max: 40, hint: "First name and maybe an initial, like \"Sara M.\". Leave empty for no name." }),
           h("div", { class: "row-2" }, [field("Language", langSel), field("Game", gameSelect(e.gameId, (v) => { e.gameId = v; }))]),
-          field("Photo", imagePicker({
-            value: sd.photo || null, nullable: true, emptyText: "No photo",
+          group("Photo", imagePicker({
+            value: sd.photo || null, nullable: true, emptyText: "No photo", removeText: "Don't publish this photo",
+            keepText: "Press \"Publish with these changes\" to use this.",
             onChange: (ref) => { photo = ref ? { mode: "replace", ref } : { mode: "remove", ref: null }; },
-          })),
+          }), sd.photo ? "The photo the visitor sent. You can publish the review without it, or with a different photo." : null),
           h("div", { class: "actions" }, [pubB, btn("Cancel", view, "btn-ghost")]),
         ]);
         const first = el.querySelector("textarea");
@@ -2219,8 +2370,12 @@
   }
 
   // ---------- Opening hours ----------
+  // Same rule as the website: when special dates overlap, the LAST matching one wins. The list is
+  // put in date order when it's saved, so the preview sorts it the same way first.
   function hoursFor(hours, dateStr) {
-    const sp = arr(hours.special).find((s) => s && s.date && dateStr >= s.date && dateStr <= (s.to || s.date));
+    const list = arr(hours.special).filter((s) => s && s.date).slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    let sp = null;
+    for (const s of list) if (dateStr >= s.date && dateStr <= (s.to || s.date)) sp = s;
     if (sp) return { special: sp, ranges: sp.closed ? [] : sortRanges(arr(sp.ranges)) };
     return { special: null, ranges: sortRanges(arr((hours.weekly || {})[dayKeyOf(dateStr)])) };
   }
@@ -2358,18 +2513,24 @@
         paintDays();
         paintPreview();
         const today = ammanNow().date;
+        const isPast = (x) => !!(x.to || x.date) && (x.to || x.date) < today;
+        const party = S.settings.party || {};
+        const endMin = toMin(party.latestEnd || "18:00");
+        const endText = endMin === null ? "6:00 PM" : endMin % 1440 === 0 ? "midnight" : clock(endMin);
         return [
           preview,
-          ...subTitle("Every week"),
+          ...subTitle("Every week", "Use the Open / Closed switch for days you're closed."),
           days,
-          ...subTitle("Special dates", "Ramadan, Eid, holidays… On these dates these hours are used instead of the weekly hours."),
+          ...subTitle("Special dates", "Ramadan, Eid, holidays… On these dates these hours are used instead of the weekly hours. If two special dates overlap, the one that starts later is used."),
+          h("p", { class: "hint" }, "Short days, for example Ramadan: parties must end by " + endText + " (Packages & parties → Extras, rules & planner). If you open after that, the party planner has no party times on those days."),
           listEditor({
             items: dr.special, itemName: "special date", addText: "+ Add a special date", max: 100, onChange: mk,
             emptyText: "No special dates.",
-            makeItem: () => ({ date: today, to: null, closed: true, ranges: [], label: l10n() }),
+            // Starts empty and open, so nothing is closed by mistake before a date is chosen.
+            makeItem: () => ({ date: "", to: null, closed: false, ranges: [{ open: "14:00", close: "24:00" }], label: l10n() }),
             renderItem: (x, i, repaint) => {
               x.ranges = arr(x.ranges);
-              const past = (x.to || x.date) && (x.to || x.date) < today;
+              const past = isPast(x);
               return [
                 past ? h("p", { class: "tags" }, tag("This date has passed", "tag-hidden")) : null,
                 l10nField("Name (optional)", x, "label", { max: 80, onChange: mk, placeholder: { en: "Eid al-Fitr", ar: "عيد الفطر" } }),
@@ -2386,8 +2547,8 @@
               ];
             },
           }),
-          dr.special.some((x) => (x.to || x.date) < today) ? btn("Remove dates that have passed", () => {
-            for (let i = dr.special.length - 1; i >= 0; i--) if ((dr.special[i].to || dr.special[i].date) < today) dr.special.splice(i, 1);
+          dr.special.some(isPast) ? btn("Remove dates that have passed", () => {
+            for (let i = dr.special.length - 1; i >= 0; i--) if (isPast(dr.special[i])) dr.special.splice(i, 1);
             mark();
             ctx.refresh();
           }, "btn-small btn-ghost") : null,
@@ -2427,15 +2588,6 @@
   }
 
   // ---------- Site & texts ----------
-  function normWhatsapp(v) {
-    let s = toWestern(v).replace(/[^\d+]/g, "");
-    if (s.charAt(0) === "+") s = s.slice(1);
-    else if (s.slice(0, 2) === "00") s = s.slice(2);
-    else if (s.slice(0, 2) === "07") s = "962" + s.slice(1);
-    else if (/^7\d{8}$/.test(s)) s = "962" + s;
-    s = s.replace(/\D/g, "");
-    return /^\d{8,15}$/.test(s) ? s : "";
-  }
   function normInstagram(v) {
     const s = String(v || "").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/[/?#].*$/, "");
     return /^[A-Za-z0-9._]{1,30}$/.test(s) ? s : "";
@@ -2452,28 +2604,35 @@
       intro: "Used by every Call, WhatsApp, Instagram and \"Get directions\" button on the website.",
       build: (dr, mark) => {
         dr.address = l10n(dr.address);
+        // The website keeps numbers as 962…; here they're shown the local way (079 907 0409).
+        if (normWhatsapp(dr.whatsapp)) dr.whatsapp = localPhone(dr.whatsapp);
+        if (normWhatsapp(dr.phone)) dr.phone = localPhone(dr.phone);
         const tests = h("div", { class: "actions" });
+        const waNote = h("p", { class: "hint phone-note" });
+        const callNote = h("p", { class: "hint phone-note" });
         const paintTests = () => {
           tests.replaceChildren();
           const wa = normWhatsapp(dr.whatsapp), ig = normInstagram(dr.instagram), ph = normWhatsapp(dr.phone);
+          waNote.textContent = wa ? "Every WhatsApp button on the website opens a chat with " + localPhone(wa) + "." : "This doesn't look like a phone number yet. Example: 079 907 0409.";
+          callNote.textContent = ph ? "The Call button dials " + localPhone(ph) + "." : String(dr.phone || "").trim() ? "This doesn't look like a phone number yet. Example: 079 907 0409." : "";
           addKids(tests, [
             wa ? h("a", { class: "btn btn-small btn-ghost", href: "https://wa.me/" + wa, target: "_blank", rel: "noopener", text: "Test WhatsApp" }) : null,
             ig ? h("a", { class: "btn btn-small btn-ghost", href: "https://www.instagram.com/" + ig + "/", target: "_blank", rel: "noopener", text: "Test Instagram" }) : null,
             isHttps(dr.mapsUrl) ? h("a", { class: "btn btn-small btn-ghost", href: dr.mapsUrl.trim(), target: "_blank", rel: "noopener", text: "Test Maps link" }) : null,
             isHttps(dr.googleReviewsUrl) ? h("a", { class: "btn btn-small btn-ghost", href: dr.googleReviewsUrl.trim(), target: "_blank", rel: "noopener", text: "Test reviews link" }) : null,
-            ph ? h("span", { class: "hint", text: "Call button dials +" + ph }) : null,
           ]);
         };
         const later = debounce(paintTests, 300);
         const m = () => { mark(); later(); };
         paintTests();
+        const withNote = (fieldEl, note) => { fieldEl.appendChild(note); return fieldEl; };
         return [
           h("div", { class: "row-2" }, [
-            textField("Phone number shown on the website", dr.phoneDisplay, (v) => { dr.phoneDisplay = v; m(); }, { max: 30, hint: "Written the way people read it, for example 079 907 0409." }),
-            textField("Number for the Call button", dr.phone, (v) => { dr.phone = v; m(); }, { type: "tel", max: 20, hint: "07… or +962… are both fine." }),
+            withNote(textField("WhatsApp number", dr.whatsapp, (v) => { dr.whatsapp = v; m(); }, { type: "tel", max: 20, hint: "07… is fine. Used by every \"Book on WhatsApp\" button and the party planner." }), waNote),
+            textField("Phone number shown on the website", dr.phoneDisplay, (v) => { dr.phoneDisplay = v; m(); }, { max: 30, hint: "Written the way people read it, for example 079 907 0409. Shown under the WhatsApp and Call buttons." }),
           ]),
           h("div", { class: "row-2" }, [
-            textField("WhatsApp number", dr.whatsapp, (v) => { dr.whatsapp = v; m(); }, { type: "tel", max: 20, hint: "07… is fine. Used by every \"Book on WhatsApp\" button." }),
+            withNote(textField("Number for the Call button", dr.phone, (v) => { dr.phone = v; m(); }, { type: "tel", max: 20, hint: "07… or +962… are both fine." }), callNote),
             textField("Instagram name", dr.instagram, (v) => { dr.instagram = v; m(); }, { max: 60, spellcheck: false, hint: "Without @, for example fresheye_jo." }),
           ]),
           l10nField("Address", dr, "address", { max: 200, onChange: mark }),
@@ -2482,12 +2641,26 @@
           tests,
         ];
       },
-      validate: (dr) => {
+      validate: async (dr, ctx) => {
         if (!normWhatsapp(dr.whatsapp)) return "The WhatsApp number doesn't look right. Example: 079 907 0409.";
         if (String(dr.phone || "").trim() && !normWhatsapp(dr.phone)) return "The number for the Call button doesn't look right. Example: 079 907 0409.";
         if (String(dr.instagram || "").trim() && !normInstagram(dr.instagram)) return "The Instagram name may only use letters, numbers, dots and underscores.";
         if (String(dr.mapsUrl || "").trim() && !isHttps(dr.mapsUrl)) return "The Google Maps link must start with https://";
         if (String(dr.googleReviewsUrl || "").trim() && !isHttps(dr.googleReviewsUrl)) return "The Google reviews link must start with https://";
+        // A new WhatsApp number: the other numbers often were the same old number. Offer to change them too.
+        const oldWa = normWhatsapp(S.settings.contact && S.settings.contact.whatsapp), newWa = normWhatsapp(dr.whatsapp);
+        if (oldWa && newWa !== oldWa) {
+          const show = normWhatsapp(dr.phoneDisplay) === oldWa, call = normWhatsapp(dr.phone) === oldWa;
+          if (show || call) {
+            const what = show && call ? "The phone number shown on the website and the number for the Call button are" : show ? "The phone number shown on the website is" : "The number for the Call button is";
+            const yes = await ask({
+              title: "Change the other number too?",
+              text: ["You changed the WhatsApp number to " + localPhone(newWa) + ".", what + " still the old number, " + localPhone(oldWa) + ". Change " + (show && call ? "them" : "it") + " to " + localPhone(newWa) + " too?"],
+              ok: "Yes, change " + (show && call ? "them" : "it") + " too", cancel: "No, keep the old number",
+            });
+            if (yes) { if (show) dr.phoneDisplay = localPhone(newWa); if (call) dr.phone = localPhone(newWa); ctx.refresh(); }
+          }
+        }
         return null;
       },
       prepare: (dr) => {
@@ -2544,7 +2717,7 @@
   function seoSection() {
     return settingsSection({
       key: "seo", tab: "site", title: "Google and link previews",
-      intro: "How the website appears in Google search results and when its link is shared.",
+      intro: "How the website appears in Google search results and when its link is shared. Google and link previews (WhatsApp, Facebook, Instagram) use the English title and description. The Arabic ones are used in the browser tab when a visitor switches the website to Arabic.",
       build: (dr, mark) => {
         const pv = h("div", { class: "serp", "aria-label": "Preview of a Google result" });
         const paint = () => {
@@ -2607,7 +2780,7 @@
         items: list, itemName: "item", addText: "+ Add an item", max: 12, onChange: mark,
         makeItem: () => ({ icon: "star", text: l10n() }),
         renderItem: (x) => [
-          field("Icon", select(TRUST_ICONS, x.icon || "star", (v) => { x.icon = v; mark(); })),
+          field("Icon", select(TRUST_ICONS, x.icon || "star", (v) => { x.icon = v; mark(); }), { hint: "The small picture in front of the text." }),
           l10nField("Text", x, "text", { max: 80, onChange: mark }),
         ],
       }),
@@ -2619,18 +2792,21 @@
     return settingsSection({
       key: "faq", tab: "site", title: "Questions (FAQ)", empty: [],
       intro: "Questions and answers near the bottom of the website. \"Please check\" marks answers that we wrote for you as a starting point.",
-      build: (list, mark) => listEditor({
-        items: list, itemName: "question", addText: "+ Add a question", max: 60, onChange: mark,
-        makeItem: () => ({ q: l10n(), a: l10n(), draft: false }),
-        renderItem: (x, i, repaint) => {
-          const edited = () => { x.draft = false; mark(); };
-          return [
-            x.draft ? h("div", { class: "draft-line" }, [tag("Please check this answer", "tag-draft"), btn("It's correct", () => { x.draft = false; mark(); repaint(); }, "btn-small")]) : null,
-            l10nField("Question " + (i + 1), x, "q", { max: 200, onChange: edited }),
-            l10nField("Answer", x, "a", { max: 2000, multiline: true, rows: 4, onChange: edited }),
-          ];
-        },
-      }),
+      build: (list, mark) => [
+        h("p", { class: "hint" }, "Tip: in an answer you can write {time} for the time parties must end by, and {hours} for the longest party in hours. The website fills them in from Packages & parties → Extras, rules & planner, so the answer stays right when you change those settings. Prices typed into answers are not hidden by \"Hide all prices\"."),
+        listEditor({
+          items: list, itemName: "question", addText: "+ Add a question", max: 60, onChange: mark,
+          makeItem: () => ({ q: l10n(), a: l10n(), draft: false }),
+          renderItem: (x, i, repaint) => {
+            const edited = () => { x.draft = false; mark(); };
+            return [
+              x.draft ? h("div", { class: "draft-line" }, [tag("Please check this answer", "tag-draft"), btn("It's correct", () => { x.draft = false; mark(); repaint(); }, "btn-small")]) : null,
+              l10nField("Question " + (i + 1), x, "q", { max: 200, onChange: edited }),
+              l10nField("Answer", x, "a", { max: 2000, multiline: true, rows: 4, onChange: edited }),
+            ];
+          },
+        }),
+      ],
       validate: (list) => { const i = list.findIndex((x) => !x.q.en.trim() && !x.q.ar.trim()); return i >= 0 ? "Question " + (i + 1) + " is empty. Type the question or remove it." : null; },
       prepare: (list) => list.map((x) => { const o = { q: x.q, a: x.a, draft: !!x.draft }; if (x.id) o.id = x.id; return o; }),
     });
@@ -2661,19 +2837,22 @@
     "nav.games": "Menu: Games", "nav.parties": "Menu: Birthdays", "nav.hours": "Menu: Hours", "nav.reviews": "Menu: Reviews", "nav.faq": "Menu: FAQ", "nav.contact": "Menu: Contact",
     "header.book": "Book button in the top bar", "announce.close": "Close button of the announcement bar",
     "hero.kicker": "Small line above each game name", "hero.scrollHint": "\"Scroll\" hint", "hero.level": "Level counter", "hero.jump": "Jump to a level (screen readers)",
-    "hero.book": "Book button", "hero.details": "Details button", "hero.skip": "Skip the scroll hero", "hero.finalKicker": "Small line on the last level",
+    "hero.book": "Book button in the scroll hero", "hero.details": "Details button", "hero.skip": "Skip the scroll hero", "hero.finalKicker": "Small line on the last level", "hero.levels": "Level buttons (screen readers)",
     "games.title": "Games section title", "games.subtitle": "Games section subtitle", "filter.all": "Filter: All",
     "cat.vr": "Category: VR", "cat.laser-tag": "Category: Laser Tag", "cat.interactive": "Category: Interactive", "cat.arcade": "Category: Arcade",
     "badge.new": "Label: New", "badge.popular": "Label: Most popular", "badge.closed": "Label: Temporarily closed", "badge.soon": "Label: Coming soon",
     "price.ask": "When there's no price", "price.currency": "Currency", "price.range": "Price range", "price.from": "Starting price", "price.perPerson": "\"per person\"",
-    "game.book": "Game window: Book button", "game.share": "Game window: Share button", "game.close": "Game window: Close button", "game.photo": "Game window: photo counter",
-    "game.video": "Game window: video", "game.unavailable": "Game not found",
+    "game.book": "Book on WhatsApp button (game window and How to book)", "game.share": "Game window: Share button", "game.close": "Game window: Close button", "game.photo": "Game window: photo counter",
+    "game.video": "Game window: video", "game.unavailable": "Note on closed or coming-soon games",
+    "game.fullscreen": "Game window: full screen button", "game.prices": "Game window: prices heading", "game.noMedia": "When a game has no photos yet",
     "toast.copied": "\"Link copied\" message", "toast.copyFailed": "\"Couldn't copy\" message",
     "party.title": "Birthdays section title", "party.subtitle": "Birthdays section subtitle", "party.perPerson": "Packages: per person", "party.includes": "\"Includes\" heading",
-    "party.choose": "Choose package button", "party.poster": "\"See the poster\" button", "party.extrasTitle": "Extras heading", "party.rulesTitle": "Party rules heading",
-    "planner.title": "Party planner title", "planner.subtitle": "Party planner subtitle", "planner.package": "Package field", "planner.kids": "Number of kids field",
+    "party.choose": "Choose package button", "party.poster": "\"See the poster\" button", "party.poster.title": "Poster window title (screen readers)", "party.extrasTitle": "Extras heading", "party.rulesTitle": "Party rules heading",
+    "planner.title": "Party planner title (also a button in How to book)", "planner.subtitle": "Party planner subtitle", "planner.package": "Package field", "planner.kids": "Number of kids field",
     "planner.extras": "Extras field", "planner.date": "Date field", "planner.time": "Time field", "planner.total": "Estimated total", "planner.note": "Note under the total",
     "planner.send": "Send on WhatsApp button", "planner.endBy": "\"Must end by\" note", "planner.noPrices": "Text when prices are hidden",
+    "planner.none": "\"None\" (no extras chosen)", "planner.pickDate": "\"Choose a date first\" message", "planner.closedDay": "\"We're closed on this day\" message",
+    "planner.kidsMinus": "One kid less button (screen readers)", "planner.kidsPlus": "One kid more button (screen readers)",
     "extra.perParty": "Extras: per party", "extra.perKid": "Extras: per kid",
     "hours.title": "Opening hours title", "hours.today": "\"Today\" label", "hours.closed": "\"Closed\" label", "hours.midnight": "\"Midnight\" label",
     "hours.special": "Special dates heading", "hours.weekly": "Weekly hours heading",
@@ -2683,13 +2862,17 @@
     "reviews.title": "Reviews title", "reviews.subtitle": "Reviews subtitle", "reviews.average": "Average rating line", "reviews.more": "\"Show more\" button",
     "reviews.write": "\"Write a review\" button", "reviews.empty": "When there are no reviews", "reviews.google": "\"See all reviews on Google\" link",
     "reviews.source.google": "Tag: Google review", "reviews.source.site": "Tag: review from this website", "reviews.source.instagram": "Tag: Instagram review",
+    "reviews.photo": "Review photo (screen readers)", "reviews.guest": "Name shown when a review has no name",
     "form.title": "Review form title", "form.stars": "Stars field", "form.text": "Review text field", "form.textHint": "Hint under the review text", "form.name": "Name field",
     "form.game": "Game field", "form.gameNone": "\"No game\" choice", "form.photo": "Photo field", "form.photoHint": "Hint under the photo field",
     "form.noContact": "\"No phone numbers\" note", "form.submit": "Send button", "form.sending": "\"Sending…\" message", "form.thanks": "Thank-you message",
     "form.error": "Error message", "form.tooMany": "\"Too many reviews\" message", "form.cancel": "Cancel button", "form.removePhoto": "Remove photo button",
+    "form.starsNeeded": "\"Choose the stars\" message", "form.textNeeded": "\"Write a few words\" message", "form.contactFound": "\"Remove phone numbers\" message",
+    "form.check": "\"Complete the quick check\" message", "form.photoError": "\"Photo couldn't be used\" message", "form.offline": "\"Only from the live website\" message",
     "book.title": "How to book title", "book.subtitle": "How to book subtitle", "faq.title": "FAQ title",
     "contact.title": "Contact title", "contact.whatsapp": "WhatsApp button", "contact.call": "Call button", "contact.instagram": "Instagram button",
     "footer.rights": "Copyright line", "footer.hoursLink": "Opening hours link in the footer",
+    "a11y.hero": "Screen-reader name of the scroll hero", "a11y.heroRole": "Screen-reader word for the scroll hero", "a11y.slide": "Screen-reader word for a gallery photo", "a11y.trust": "Screen-reader name of the \"Why Fresheye\" bar", "a11y.mainNav": "Screen-reader name of the top menu", "a11y.footerNav": "Screen-reader name of the footer links", "games.count": "Screen-reader message after filtering games", "planner.dateRange": "\"Choose a date within a year\" message", "planner.noTimes": "\"No party times on this day\" message", "planner.noTimesShort": "\"No party times\" (time list)", "form.photoTooBig": "\"Photo is too big\" message", "form.checkFailed": "\"Security check didn't pass\" message", "form.closed": "\"Reviews can't be sent right now\" message", "share.link": "\"Link to this game\" box", "share.whatsapp": "\"Share on WhatsApp\" button",
     "wa.general": "General WhatsApp message", "wa.game": "WhatsApp message for a game", "wa.party": "WhatsApp message for a party",
   };
   const TEXT_GROUPS = [
@@ -2705,7 +2888,27 @@
     [["toast."], "Small pop-up messages"],
     [["a11y."], "Labels for screen readers (blind visitors)"],
   ];
-  function textLabel(k) { return TEXT_LABELS[k] || k.replace(/[._-]+/g, " ").replace(/^./, (c) => c.toUpperCase()); }
+  // Where a text shows up, when that isn't clear from its name. The text search finds these too.
+  const TEXT_WHERE = {
+    "header.book": "The button in the top bar. Also used on the last level of the scroll hero when its button text is empty.",
+    "hero.book": "Also the Book button on every game card.",
+    "game.book": "The WhatsApp button in the game window, and also in the \"How to book\" section.",
+    "planner.title": "Also the \"Plan your party\" button in the \"How to book\" section.",
+    "game.unavailable": "Shown instead of the Book button on games marked \"Temporarily closed\" or \"Coming soon\".",
+    "contact.whatsapp": "Also the floating WhatsApp button.",
+    "visit.directions": "In the opening hours part and in Contact.",
+    "planner.endBy": "{time} = the time parties must end by, {hours} = the longest party (Packages & parties → Extras, rules & planner).",
+    "price.ask": "Also shown everywhere while \"Hide all prices\" is on.",
+  };
+  // Short button and label texts: a limit keeps them on one line on a phone.
+  const SHORT_TEXTS = { "header.book": 16, "hero.book": 16, "hero.details": 16, "hero.skip": 20, "lang.switchTo": 12, "filter.all": 16, "game.share": 16, "game.close": 16, "party.choose": 24, "party.poster": 24, "reviews.more": 24, "reviews.write": 24, "contact.whatsapp": 24, "contact.call": 24, "contact.instagram": 24, "visit.directions": 24 };
+  const SHORT_GROUPS = [["nav.", 20], ["cat.", 20], ["badge.", 20], ["status.open", 16], ["status.closed", 16]];
+  function shortMax(k) {
+    if (SHORT_TEXTS[k]) return SHORT_TEXTS[k];
+    const g = SHORT_GROUPS.find(([p]) => (p.slice(-1) === "." ? k.indexOf(p) === 0 : k === p));
+    return g ? g[1] : 0;
+  }
+  function textLabel(k) { return TEXT_LABELS[k] || "Other text: " + k.replace(/[._-]+/g, " "); }
   const placeholdersOf = (s) => String(s || "").match(/\{[a-zA-Z0-9_]+\}/g) || [];
 
   function textsSection() {
@@ -2736,23 +2939,31 @@
           const v = dr[k];
           const multi = /\n/.test(def.en + def.ar + v.en + v.ar) || def.en.length > 70 || v.en.length > 70;
           const ph = placeholdersOf(def.en);
+          const short = shortMax(k);
+          const where = TEXT_WHERE[k] || "";
           const ins = {};
-          const resetB = btn("Reset to starting text", () => { v.en = def.en; v.ar = def.ar; ins.en.value = v.en; ins.ar.value = v.ar; changed(); }, "btn-small btn-ghost");
+          const resetB = btn("Reset to starting text", () => {
+            v.en = def.en; v.ar = def.ar;
+            LANGS.forEach((lang) => { ins[lang].value = v[lang]; ins[lang].dispatchEvent(new Event("input")); });
+            changed();
+          }, "btn-small btn-ghost");
           const changed = () => { resetB.hidden = v.en === def.en && v.ar === def.ar; mark(); };
           const cols = LANGS.map((lang) => {
-            const el = input({ value: v[lang], multiline: multi, rows: multi ? Math.min(8, Math.max(2, (v[lang].match(/\n/g) || []).length + 2)) : undefined, lang, dir: lang === "ar" ? "rtl" : "ltr", max: 1000, placeholder: lang === "ar" ? "Empty = shows the English" : "", onInput: (val) => { v[lang] = val; changed(); } });
+            const el = input({ value: v[lang], multiline: multi, rows: multi ? Math.min(8, Math.max(2, (v[lang].match(/\n/g) || []).length + 2)) : undefined, lang, dir: lang === "ar" ? "rtl" : "ltr", max: short || 1000, placeholder: lang === "ar" ? "Empty = shows the English" : "", onInput: (val) => { v[lang] = val; changed(); } });
             ins[lang] = el;
-            return h("div", { class: "l10n-col" }, [h("label", { class: "lang-tag", for: el.id, text: lang === "en" ? "English" : "Arabic · عربي" }), el]);
+            return h("div", { class: "l10n-col" }, [h("label", { class: "lang-tag", for: el.id, text: lang === "en" ? "English" : "Arabic · عربي" }), short ? withCount(el, short) : el]);
           });
           resetB.hidden = v.en === def.en && v.ar === def.ar;
-          const el = h("div", { class: "trow" }, [
-            h("div", { class: "trow-head" }, [h("span", { class: "trow-label", text: textLabel(k) }), h("span", { class: "trow-key", text: k })]),
+          const el = h("div", { class: "trow", "data-key": k }, [
+            h("div", { class: "trow-head" }, [h("span", { class: "trow-label", text: textLabel(k) })]),
+            where ? h("p", { class: "hint", text: where }) : null,
+            short ? h("p", { class: "hint", text: "Keep it short (up to " + short + " letters), so it fits on one line on a phone." }) : null,
             ph.length ? h("p", { class: "hint", text: "Keep " + ph.join(" ") + " exactly as written: " + (ph.length === 1 ? "it's" : "they're") + " filled in automatically." }) : null,
             h("div", { class: "l10n-row" }, cols),
             def.en || def.ar ? h("p", { class: "trow-default" }, [h("span", { text: "Starting text: " }), h("span", { text: def.en }), def.ar ? h("span", { class: "trow-default-ar", lang: "ar", dir: "rtl", text: def.ar }) : null]) : null,
             resetB,
           ]);
-          const hay = () => (k + " " + textLabel(k) + " " + v.en + " " + v.ar + " " + def.en + " " + def.ar).toLowerCase();
+          const hay = () => (k + " " + textLabel(k) + " " + where + " " + v.en + " " + v.ar + " " + def.en + " " + def.ar).toLowerCase();
           return { el, hay };
         }
         function filter() {
@@ -2860,8 +3071,11 @@
     ]);
   }
   function pricesCard() {
+    // Shown while prices are hidden but the party poster (a picture with prices on it) is still up.
+    const posterNote = hiddenPricesNote("The party poster is still shown, and the prices printed on it can't be hidden. To hide it too: Packages & parties → Extras, rules & planner → Party poster → \"Remove poster\", then Save.", () => !!(S.settings.party && S.settings.party.poster));
     return card("Prices", null, [
-      featureSwitch("hidePrices", "Hide all prices on the website", "When on, the website shows \"Ask us\" instead of every price (games, packages and extras), and the party planner shows no total."),
+      featureSwitch("hidePrices", "Hide all prices on the website", "Saved as soon as you switch it. When on, the website shows \"Ask us\" instead of every price (games, packages and extras), and the party planner shows no total. It can't hide prices that you typed into other texts yourself (for example FAQ answers, party rules or the announcement bar), or prices printed on the party poster picture, so check those too."),
+      posterNote,
     ]);
   }
 
@@ -2884,6 +3098,7 @@
       try { el = id === "prices" ? pricesCard() : id === "backup" ? backupCard() : make().el; }
       catch (e) { el = notice("This part couldn't be shown: " + e.message, "warn"); }
       views[id] = h("div", { hidden: true }, el);
+      views[id].revealMe = () => nav.pick(id);
     });
     const nav = subNav(parts.map(([id, label]) => [id, label]), (which) => { Object.keys(views).forEach((k) => { views[k].hidden = k !== which; }); });
     addKids(panel, [nav.el, Object.keys(views).map((k) => views[k])]);
@@ -2968,7 +3183,7 @@
       if (!(await runImport(false))) { b.disabled = false; b.textContent = "Copy my current website content"; }
     }, "btn-primary btn-big");
     return h("section", { class: "card welcome" }, [
-      h("h1", { class: "welcome-title", text: "Welcome to your admin page" }),
+      h("h2", { class: "welcome-title", text: "Welcome to your admin page" }),
       h("p", { text: "This is where you change everything on your website: games, prices, photos and videos, birthday packages, opening hours, reviews, and every text in English and Arabic." }),
       h("p", { text: "To start, press this button once. It copies what your website shows right now into here, so you can change anything you like." }),
       b,
@@ -3004,7 +3219,27 @@
     showTab(tabFromHash() || currentTab);
   }
 
+  // On a phone only the row of tabs stays at the top while scrolling (the name and buttons above it
+  // scroll away), so more of the form fits on the screen. This measures those parts for admin.css.
+  function watchHeader() {
+    const top = $("#top"), inner = top && top.querySelector(".top-in");
+    if (!top || !inner) return;
+    const phone = window.matchMedia ? window.matchMedia("(max-width: 760px)") : null;
+    const measure = () => {
+      const away = phone && phone.matches ? inner.offsetHeight : 0;
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty("--top-away", away + "px");
+      rootStyle.setProperty("--sticky-h", Math.max(0, top.offsetHeight - away) + "px");
+    };
+    measure();
+    if (window.ResizeObserver) new ResizeObserver(measure).observe(top);
+    window.addEventListener("resize", measure);
+  }
+
   async function boot() {
+    watchHeader();
+    const pill = $("#dirty");
+    if (pill) pill.addEventListener("click", () => Dirty.go());
     const icon = $("#brand-icon");
     if (icon) {
       const hide = () => { icon.hidden = true; };

@@ -369,7 +369,7 @@ async function createItem(request, env, kind) {
     // Make a web name from the English name: "VR Racing" → "vr-racing" (adds -2, -3 … if taken).
     const base = slugify(item.name.en) || `${kind === "games" ? "game" : "package"}-${randomId(6)}`;
     let id = base;
-    for (let n = 2; await itemExists(db, kind, id); n++) id = `${base.slice(0, 55)}-${n}`;
+    for (let n = 2; await itemExists(db, kind, id); n++) id = `${base.slice(0, 55).replace(/-+$/, "")}-${n}`;
     item.id = id;
   }
   return insertItem(db, kind, item);

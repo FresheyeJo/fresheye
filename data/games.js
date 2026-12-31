@@ -9,11 +9,11 @@
       name: { en: "VR Simulator", ar: "محاكي VR" },
       short: {
         en: "Put on the headset and feel a whole new world move around you. Made only for Fresheye.",
-        ar: "ارتدِ النظارة ودع عالمًا جديدًا كليًا يتحرك من حولك. صُنع خصيصًا لفرش آي."
+        ar: "ارتدِ النظارة وعِش عالمًا جديدًا يتحرك من حولك. صُمّم خصيصًا لفرش آي."
       },
       description: {
         en: "Our VR Simulator was custom-made for Fresheye, so this exact experience exists nowhere else.\nPut on the headset and let virtual reality take over. Your eyes say it's real, your brain agrees, and your heart starts racing.\nBring your friends and see who keeps their cool.",
-        ar: "صُمّم محاكي VR خصيصًا لفرش آي، لذلك لن تجد هذه التجربة في أي مكان آخر.\nارتدِ النظارة ودع الواقع الافتراضي يأخذك. عيناك تقولان إنه حقيقي، وعقلك يصدّق، وقلبك يبدأ بالخفقان.\nأحضر أصدقاءك وانظروا من سيحافظ على هدوئه حتى النهاية."
+        ar: "صُمّم محاكي VR خصيصًا لفرش آي، لذلك لن تجد هذه التجربة في أي مكان آخر.\nارتدِ النظارة ودع الواقع الافتراضي يأخذك. عيناك تقولان إنه حقيقي، وعقلك يصدّق، وقلبك يخفق بسرعة.\nأحضر أصدقاءك وانظروا من سيحافظ على هدوئه حتى النهاية."
       },
       prices: [{ label: { en: "", ar: "" }, amount: 4, max: null }],
       priceNote: { en: "", ar: "" },
@@ -33,7 +33,7 @@
       },
       description: {
         en: "Feel the slow climb, the pause at the top, and then the drop. Our VR Roller Coaster brings the thrill of a real ride, twist after twist, right in the middle of Abdali.\nIt was custom-made for Fresheye, so it's a ride you can only take here.\nGet ready... and try to keep your eyes open.",
-        ar: "اشعر بالصعود البطيء، ثم لحظة التوقف في القمة… ثم الانحدار! يقدّم لك رولر كوستر VR إثارة القطار الحقيقي بكل منعطفاته، في قلب العبدلي.\nصُنعت هذه اللعبة خصيصًا لفرش آي، لذلك لن تجربها إلا هنا.\nاستعد… وحاول أن تُبقي عينيك مفتوحتين."
+        ar: "اشعر بالصعود البطيء، ثم لحظة التوقف في القمة… ثم الانحدار! يقدّم لك رولر كوستر VR إثارة قطار الملاهي الحقيقي بكل منعطفاته، في قلب العبدلي.\nصُنعت هذه اللعبة خصيصًا لفرش آي، لذلك لن تجرّبها إلا هنا.\nاستعد… وحاول أن تُبقي عينيك مفتوحتين."
       },
       prices: [{ label: { en: "", ar: "" }, amount: 3, max: null }],
       priceNote: { en: "", ar: "" },
@@ -49,11 +49,11 @@
       name: { en: "VR Plank", ar: "تحدّي اللوح VR" },
       short: {
         en: "One plank, one step at a time. It's only virtual... but your legs won't believe it.",
-        ar: "لوح واحد وخطوة بعد خطوة. كله افتراضي… لكن قدميك لن تصدّقا ذلك."
+        ar: "لوح واحد وخطوة بعد خطوة. كل شيء افتراضي… لكنّ قدميك لن تصدّقا ذلك."
       },
       description: {
         en: "Step onto the plank and test your nerve. Everything around you looks like a long way down. Your mind knows it's virtual. Your legs aren't so sure.\nVR Plank was built only for Fresheye, so it's a challenge you won't find anywhere else.\nDare your friends to try it, and see who makes it to the end.",
-        ar: "قف على اللوح واختبر شجاعتك. كل ما حولك يوحي بأن الأرض بعيدة جدًا تحتك. عقلك يعرف أنه عالم افتراضي، لكن قدميك ليستا متأكدتين.\nصُمّمت هذه التجربة خصيصًا لفرش آي، ولن تجدها في أي مكان آخر.\nتحدَّ أصدقاءك وانظروا من سيصل إلى النهاية."
+        ar: "قف على اللوح واختبر شجاعتك. كل ما حولك يوحي بأن الأرض بعيدة جدًا تحتك. عقلك يعرف أنه عالم افتراضي، لكنّ قدميك ليستا متأكدتين.\nصُمّمت هذه التجربة خصيصًا لفرش آي، ولن تجدها في أي مكان آخر.\nتحدَّ أصدقاءك وانظروا من سيصل إلى النهاية."
       },
       prices: [{ label: { en: "", ar: "" }, amount: 3, max: null }],
       priceNote: { en: "", ar: "" },
@@ -93,7 +93,7 @@
       },
       description: {
         en: "VR Ring is one of Fresheye's own creations, built here and found nowhere else.\nWe'd rather not spoil the surprise. Put on the headset, step in, and let the experience speak for itself.\nAsk our team about it when you visit.",
-        ar: "رينغ VR من ابتكارات فرش آي الخاصة، صُنعت هنا ولن تجدها في أي مكان آخر.\nلن نفسد عليك المفاجأة. ارتدِ النظارة، وادخل، ودع التجربة تتحدث عن نفسها.\nاسأل فريقنا عنها عند زيارتك."
+        ar: "رينغ VR من ابتكارات فرش آي الخاصة، صُنع هنا ولن تجده في أي مكان آخر.\nلن نفسد عليك المفاجأة. ارتدِ النظارة، وادخل، ودع التجربة تتحدث عن نفسها.\nاسأل فريقنا عنه عند زيارتك."
       },
       prices: [{ label: { en: "", ar: "" }, amount: 5, max: null }],
       priceNote: { en: "", ar: "" },
@@ -109,7 +109,7 @@
       name: { en: "Hyper Game", ar: "هايبر جيم" },
       short: {
         en: "A room full of glowing lights, a ticking clock and a score to beat. How fast can you move?",
-        ar: "غرفة مليئة بالأضواء المتوهجة، وساعة تعدّ تنازليًا، ونتيجة عليك تجاوزها. ما مدى سرعتك؟"
+        ar: "غرفة مليئة بالأضواء المتوهجة، وساعة تعدّ تنازليًا، ونتيجة عليك تجاوزها. إلى أي حدّ أنت سريع؟"
       },
       description: {
         en: "Step into a room where the floor and walls glow with light, the clock is counting down and your score is up on the screen.\nHyper Game was custom-made for Fresheye: think fast, move faster, and push for a higher score every round.\nPlay it once and you'll want a rematch.",
@@ -129,7 +129,7 @@
       name: { en: "Flash Game", ar: "فلاش جيم" },
       short: {
         en: "Built only for Fresheye and made for quick players. Are you fast enough?",
-        ar: "مصنوعة خصيصًا لفرش آي ومخصّصة لأصحاب السرعة. هل أنت سريع بما يكفي؟"
+        ar: "صُمّمت خصيصًا لفرش آي ولأصحاب ردّات الفعل السريعة. هل أنت سريع بما يكفي؟"
       },
       description: {
         en: "Flash Game is one of Fresheye's custom-made interactive games, and you can only play it here.\nWe'll keep the details a surprise: get ready, stay sharp, and don't blink.\nCome and see it for yourself, then challenge your friends to beat you.",
@@ -153,7 +153,7 @@
       },
       description: {
         en: "Our Laser Tag was custom-made for Fresheye, so the arena and the game are like nothing else in town.\nGear up, plan your moves and tag your rivals before they tag you. Play for 15, 20 or 30 minutes, or go all in for a full hour.\nPerfect for friends, families and birthday parties.",
-        ar: "صُمّمت لعبة الليزر تاغ خصيصًا لفرش آي، لذلك لا تشبه الساحة ولا اللعبة أي مكان آخر في المدينة.\nاستعد، وخطّط لحركتك، وأصِب خصومك قبل أن يصيبوك. العب لمدة 15 أو 20 أو 30 دقيقة، أو استمتع بساعة كاملة.\nمثالية للأصدقاء والعائلات وحفلات أعياد الميلاد."
+        ar: "صُمّمت لعبة الليزر تاغ خصيصًا لفرش آي، لذلك لا مثيل للساحة ولا للعبة في أي مكان آخر في عمّان.\nاستعد، وخطّط لحركتك، وأصِب خصومك قبل أن يصيبوك. العب لمدة 15 أو 20 أو 30 دقيقة، أو استمتع بساعة كاملة.\nمثالية للأصدقاء والعائلات وحفلات أعياد الميلاد."
       },
       prices: [
         { label: { en: "15 min", ar: "15 دقيقة" }, amount: 5, max: null },
@@ -177,8 +177,8 @@
         ar: "متعة الأركيد السريعة والملوّنة. العب جولة بين المستويات!"
       },
       description: {
-        en: "The arcade at Fresheye is all about quick, colourful fun you can jump into anytime.\nPay per play, pick your favourite and go for a new high score. It's the perfect warm-up before your next level, or a fun break after it.",
-        ar: "ألعاب الأركيد في فرش آي متعة سريعة وملوّنة يمكنك أن تبدأها في أي وقت.\nادفع لكل لعبة، واختر لعبتك المفضلة، وحاول تحقيق أعلى نتيجة. إنها الإحماء المثالي قبل مستواك التالي، أو استراحة ممتعة بعده."
+        en: "The arcade at Fresheye is all about quick, colorful fun you can jump into anytime.\nPay per play, pick your favorite and go for a new high score. It's the perfect warm-up before your next level, or a fun break after it.",
+        ar: "ألعاب الأركيد في فرش آي متعة سريعة وملوّنة يمكنك أن تبدأها في أي وقت.\nتدفع حسب عدد مرات اللعب، فاختر لعبتك المفضلة وحاول تحقيق أعلى نتيجة. إنها الإحماء المثالي قبل مستواك التالي، أو استراحة ممتعة بعده."
       },
       prices: [{ label: { en: "Per play", ar: "للعبة الواحدة" }, amount: 0.5, max: 1 }],
       priceNote: { en: "", ar: "" },

@@ -9,7 +9,7 @@
       price: 12,
       includes: [
         { en: "30 min Laser Tag", ar: "30 دقيقة ليزر تاغ" },
-        { en: "2 VR games", ar: "لعبتين VR" }
+        { en: "2 VR games", ar: "لعبتان من ألعاب VR" }
       ],
       description: { en: "", ar: "" },
       badges: [],
@@ -23,7 +23,7 @@
       price: 17,
       includes: [
         { en: "1 hour Laser Tag", ar: "ساعة ليزر تاغ" },
-        { en: "2 VR games", ar: "لعبتين VR" }
+        { en: "2 VR games", ar: "لعبتان من ألعاب VR" }
       ],
       description: { en: "", ar: "" },
       badges: [],
@@ -37,7 +37,7 @@
       price: 19,
       includes: [
         { en: "30 min Laser Tag", ar: "30 دقيقة ليزر تاغ" },
-        { en: "2 VR games", ar: "لعبتين VR" },
+        { en: "2 VR games", ar: "لعبتان من ألعاب VR" },
         { en: "15 min Hyper Game", ar: "15 دقيقة هايبر جيم" }
       ],
       description: { en: "", ar: "" },
@@ -52,7 +52,7 @@
       price: 22,
       includes: [
         { en: "1 hour Laser Tag", ar: "ساعة ليزر تاغ" },
-        { en: "2 VR games", ar: "لعبتين VR" },
+        { en: "2 VR games", ar: "لعبتان من ألعاب VR" },
         { en: "15 min Hyper Game", ar: "15 دقيقة هايبر جيم" }
       ],
       description: { en: "", ar: "" },

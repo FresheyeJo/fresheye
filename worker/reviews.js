@@ -25,7 +25,8 @@ export function reviewFormState(env, settings, initialised = true) {
 // ---------- Flags for the owner (phone numbers or links in a review) ----------
 export function reviewFlags(...texts) {
   const flags = [];
-  const all = westernDigits(texts.filter(Boolean).join(" \n "));
+  // NFKC turns look-alike characters (full-width digits, math digits, ｗｗｗ．) into plain ones first.
+  const all = westernDigits(texts.filter(Boolean).join(" \n ").normalize("NFKC"));
   // 7+ digits, allowing spaces, dashes, dots, brackets or "+" between them.
   if (/(?:\+?\d[\s\-().\u00A0]*){7,}/.test(all)) flags.push("phone");
   if (
@@ -38,48 +39,44 @@ export function reviewFlags(...texts) {
   return flags;
 }
 
-// ---------- JPEG cleaning: removes hidden data (EXIF/GPS, comments) ----------
-// Keeps the picture itself. Drops APP1–APP15 and COM segments that sit before the image data.
+// ---------- JPEG cleaning: removes hidden data (EXIF/GPS, comments, extra pictures) ----------
+// Keeps only the picture itself: drops every APP0–APP15 and COM segment (wherever it sits)
+// and anything after the end-of-image marker. At most 200 segments (real photos have 10–30).
 export function stripJpeg(bytes) {
+  const bad = () => new InputError("That photo seems to be broken. Please try another one.");
   if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new InputError("That photo couldn't be read. Please use a JPG photo.");
-  const keep = [bytes.subarray(0, 2)];
-  let i = 2;
-  for (;;) {
-    if (i >= bytes.length) throw new InputError("That photo seems to be broken. Please try another one.");
-    if (bytes[i] !== 0xff) throw new InputError("That photo seems to be broken. Please try another one.");
-    // Skip "fill" bytes (extra 0xFF).
-    let j = i;
-    while (j < bytes.length && bytes[j] === 0xff) j++;
-    if (j >= bytes.length) throw new InputError("That photo seems to be broken. Please try another one.");
-    const marker = bytes[j];
-    const segStart = j - 1;
-    if (marker === 0xd9) { // end of image
-      keep.push(bytes.subarray(segStart, j + 1));
-      break;
+  const out = new Uint8Array(bytes.length); out[0] = 0xff; out[1] = 0xd8;
+  let o = 2, i = 2;
+  for (let segments = 0; ; segments++) {
+    if (segments > 200) throw bad();                          // real photos have ~10-30
+    while (i < bytes.length && bytes[i] === 0xff) i++;
+    if (i >= bytes.length || bytes[i - 1] !== 0xff) throw bad();
+    const marker = bytes[i++];
+    if (marker === 0xd9) { out[o++] = 0xff; out[o++] = 0xd9; return out.slice(0, o); } // drop anything after the end
+    if (i + 2 > bytes.length) throw bad();
+    const len = (bytes[i] << 8) | bytes[i + 1];
+    if (len < 2 || i + len > bytes.length) throw bad();
+    const hidden = (marker >= 0xe0 && marker <= 0xef) || marker === 0xfe;   // APP0-APP15, comments
+    if (!hidden) { out[o++] = 0xff; out[o++] = marker; out.set(bytes.subarray(i, i + len), o); o += len; }
+    i += len;
+    if (marker === 0xda) {                                    // copy scan data up to the next real marker
+      let j = i;
+      for (;;) { j = bytes.indexOf(0xff, j); if (j < 0 || j + 1 >= bytes.length) throw bad();
+        const n = bytes[j + 1]; if (n === 0 || (n >= 0xd0 && n <= 0xd7)) { j += 2; continue; } break; }
+      out.set(bytes.subarray(i, j), o); o += j - i; i = j;
     }
-    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) { // markers without a length
-      keep.push(bytes.subarray(segStart, j + 1));
-      i = j + 1;
-      continue;
-    }
-    if (j + 2 >= bytes.length) throw new InputError("That photo seems to be broken. Please try another one.");
-    const length = (bytes[j + 1] << 8) | bytes[j + 2];
-    if (length < 2 || j + 1 + length > bytes.length) throw new InputError("That photo seems to be broken. Please try another one.");
-    const segEnd = j + 1 + length;
-    if (marker === 0xda) { // start of the image data: keep everything from here on
-      keep.push(bytes.subarray(segStart));
-      break;
-    }
-    const isAppN = marker >= 0xe1 && marker <= 0xef;
-    const isComment = marker === 0xfe;
-    if (!isAppN && !isComment) keep.push(bytes.subarray(segStart, segEnd));
-    i = segEnd;
   }
-  const total = keep.reduce((n, part) => n + part.length, 0);
-  const out = new Uint8Array(total);
-  let o = 0;
-  for (const part of keep) { out.set(part, o); o += part.length; }
-  return out;
+}
+
+// One visitor = one IPv4 address, or one IPv6 /64 network (a single home or phone owns a whole /64).
+export function visitorNetwork(ip) {
+  ip = String(ip || "").trim().toLowerCase();
+  if (!ip.includes(":")) return ip || "unknown";
+  const [a, b = ""] = ip.split("::");
+  const head = a ? a.split(":") : [];
+  const tail = b ? b.split(":") : [];
+  const groups = [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill("0"), ...tail];
+  return groups.slice(0, 4).map((g) => g.padStart(4, "0")).join(":") + "::/64";
 }
 
 async function hmacHex(secret, message) {
@@ -88,7 +85,7 @@ async function hmacHex(secret, message) {
   return [...sig].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function verifyTurnstile(env, token, ip) {
+async function verifyTurnstile(env, token, ip, host) {
   const body = new FormData();
   body.append("secret", String(env.TURNSTILE_SECRET_KEY).trim());
   body.append("response", token);
@@ -103,7 +100,10 @@ async function verifyTurnstile(env, token, ip) {
   }
   let data = null;
   try { data = await res.json(); } catch { /* ignore */ }
-  if (!data || data.success !== true) {
+  // Cloudflare's public test keys (1x…AA, 2x…AA, 3x…AA) don't report the real hostname.
+  const testKey = /^[123]x0+AA$/.test(String(env.TURNSTILE_SECRET_KEY).trim());
+  const wrongPlace = !testKey && data && (data.hostname !== host || (data.action && data.action !== "review"));
+  if (!data || data.success !== true || wrongPlace) {
     console.error("Turnstile rejected", JSON.stringify((data && data["error-codes"]) || res.status));
     throw new HttpError(403, "The security check didn't pass. Please try again.");
   }
@@ -146,55 +146,61 @@ export async function handleReviewPost(request, env) {
     if (!(await itemExists(db, "games", gameId))) gameId = null;
   }
   const photo = form.get("photo");
-  let photoBytes = null;
-  if (photo && typeof photo === "object" && typeof photo.arrayBuffer === "function" && photo.size > 0) {
-    if (photo.size > PHOTO_LIMIT) throw new HttpError(413, "The photo is too big. Photos can be at most 5 MB.");
-    const raw = new Uint8Array(await photo.arrayBuffer());
-    if (!(raw[0] === 0xff && raw[1] === 0xd8 && raw[2] === 0xff)) throw new HttpError(415, "Photos must be JPG pictures.");
-    photoBytes = stripJpeg(raw);
+  const hasPhoto = !!(photo && typeof photo === "object" && typeof photo.arrayBuffer === "function" && photo.size > 0);
+  if (hasPhoto && photo.size > PHOTO_LIMIT) throw new HttpError(413, "The photo is too big. Photos can be at most 5 MB.");
+  if (hasPhoto) {
+    // Only the first 3 bytes are read here: is it a JPG at all? (The whole photo is read after the checks.)
+    const head = new Uint8Array(await photo.slice(0, 3).arrayBuffer());
+    if (!(head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff)) throw new HttpError(415, "Photos must be JPG pictures.");
   }
   const token = formString(form, "cf-turnstile-response").trim();
   if (!token || token.length > 2048) throw new HttpError(403, "Please complete the security check and try again.");
 
-  // 2. Human check (Cloudflare Turnstile).
+  // 2. Human check (Cloudflare Turnstile), before any heavy work.
   const ip = request.headers.get("CF-Connecting-IP") || "";
-  await verifyTurnstile(env, token, ip);
+  await verifyTurnstile(env, token, ip, new URL(request.url).hostname);
 
   // 3. Limits: at most 3 per visitor per day (Amman date) and 100 waiting in total.
-  //    The visitor is a one-way code of IP + date: the IP itself is never stored.
+  //    The visitor is a one-way code of their network + date: the IP itself is never stored.
   const today = ammanDate();
   const cutoff = ammanDate(new Date(Date.now() - 2 * 86400000));
-  const visitor = await hmacHex(String(env.TURNSTILE_SECRET_KEY).trim(), `${ip || "unknown"}|${today}`);
-  const [, waitingRes, limitRes] = await db.batch([
+  const visitor = await hmacHex(String(env.TURNSTILE_SECRET_KEY).trim(), `${visitorNetwork(ip)}|${today}`);
+  const [, counted] = await db.batch([
     db.prepare("DELETE FROM review_limits WHERE day < ?1").bind(cutoff),
-    db.prepare("SELECT COUNT(*) AS n FROM submissions"),
-    db.prepare("SELECT count FROM review_limits WHERE visitor = ?1 AND day = ?2").bind(visitor, today),
+    // Counting and checking in one step, so many reviews sent at the same moment can't slip through.
+    db
+      .prepare("INSERT INTO review_limits (visitor, day, count) VALUES (?1, ?2, 1) ON CONFLICT(visitor, day) DO UPDATE SET count = count + 1 RETURNING count")
+      .bind(visitor, today),
   ]);
-  const waiting = (waitingRes.results && waitingRes.results[0] && waitingRes.results[0].n) || 0;
-  const used = (limitRes.results && limitRes.results[0] && limitRes.results[0].count) || 0;
-  if (used >= PER_VISITOR_PER_DAY) throw new HttpError(429, "Thanks! You've already sent a few reviews today. Please try again tomorrow.", { tooMany: true });
-  if (waiting >= MAX_WAITING) throw new HttpError(429, "We have lots of reviews waiting right now. Please try again in a few days.", { tooMany: true });
+  const used = (counted.results && counted.results[0] && counted.results[0].count) || 1;
+  if (used > PER_VISITOR_PER_DAY) throw new HttpError(429, "Thanks! You've already sent a few reviews today. Please try again tomorrow.", { tooMany: true });
 
-  // 4. Save the photo (waiting area, never public) and the submission.
+  // 4. Clean the photo (only now, after the checks) and keep it in the waiting area (never public).
   let photoKey = null;
-  if (photoBytes) {
-    photoKey = `pending/${crypto.randomUUID()}.jpg`;
+  if (hasPhoto) {
+    const photoBytes = stripJpeg(new Uint8Array(await photo.arrayBuffer()));
     if (!env.MEDIA) throw new HttpError(503, "Photos can't be sent right now. Please try without a photo.");
+    photoKey = `pending/${crypto.randomUUID()}.jpg`;
     await env.MEDIA.put(photoKey, photoBytes, { httpMetadata: { contentType: "image/jpeg" } });
   }
+
+  // 5. Save the submission, but only while fewer than 100 are waiting (checked in the same step).
   const id = `s-${randomId(12)}`;
   const flags = reviewFlags(text, name);
   const data = { name, stars, text, gameId, photo: photoKey, lang: detectLang(text) };
+  let saved;
   try {
-    await db.batch([
-      db.prepare("INSERT INTO submissions (id, created_at, flags, data) VALUES (?1, ?2, ?3, ?4)").bind(id, new Date().toISOString(), JSON.stringify(flags), JSON.stringify(data)),
-      db
-        .prepare("INSERT INTO review_limits (visitor, day, count) VALUES (?1, ?2, 1) ON CONFLICT(visitor, day) DO UPDATE SET count = count + 1")
-        .bind(visitor, today),
-    ]);
+    saved = await db
+      .prepare("INSERT INTO submissions (id, created_at, flags, data) SELECT ?1, ?2, ?3, ?4 WHERE (SELECT COUNT(*) FROM submissions) < ?5")
+      .bind(id, new Date().toISOString(), JSON.stringify(flags), JSON.stringify(data), MAX_WAITING)
+      .run();
   } catch (err) {
     if (photoKey) await env.MEDIA.delete(photoKey).catch(() => {});
     throw err;
+  }
+  if (!saved.meta || !saved.meta.changes) {
+    if (photoKey) await env.MEDIA.delete(photoKey).catch(() => {});
+    throw new HttpError(429, "We have lots of reviews waiting right now. Please try again in a few days.", { tooMany: true });
   }
   return {};
 }

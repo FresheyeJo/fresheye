@@ -212,28 +212,40 @@ Only do step 4 once. If you click it again later, the admin page asks you first,
 
 ## 3. Using the admin page
 
-**Signing in.** Open https://fresheyejo.com/admin, type *your email*, then type the code Cloudflare emails you. You stay signed in for about a day. When that time runs out, the admin page shows **Sign in again**.
+**Signing in.** Open https://fresheyejo.com/admin, type *your email*, then type the code Cloudflare emails you. You stay signed in for about a day. When that time runs out, a red bar says **Sign in again**. If you had unsaved changes, press **Sign in in a new tab**, sign in there, come back, and press Save again.
 
 > **Tip:** On your iPhone, open the admin page in Safari, then tap **Share → Add to Home Screen**. You now have a Fresheye Admin icon.
 
-**Saving.** Nothing changes on the website until you click **Save**. After you save, the change shows on the website straight away. If you don't see it, refresh the page.
+The admin page has five tabs: **Games**, **Packages & parties**, **Reviews**, **Opening hours** and **Site & texts** (on a phone they're called Games, Parties, Reviews, Hours and Site). Some tabs have buttons at the top to switch between their parts, for example **All games** and **Scroll hero**.
 
-**Drafts.** Some starting texts are marked **draft**, for example VR safety limits and payment questions. These are general on purpose. Please read them and correct them in your own words.
+**Saving.** Forms have their own Save button at the bottom: **Save game**, **Save package**, **Save review**, or **Save changes**. For something new it says **Add this game**, **Add this package** or **Add this review**. The Save button stays at the bottom of the screen while you scroll. After you save, the website shows the change straight away (refresh the website to see it).
+
+**Saved straight away, no Save button needed:**
+
+- the order of games, packages and reviews (drag them, or use the **↑ ↓** buttons),
+- the **Hide** / **Show** buttons in those lists, and **Delete**,
+- **Publish** and **Delete** for reviews waiting for you,
+- the switches **Show reviews on the website**, **Let visitors write reviews** and **Hide all prices on the website**.
+
+**Unsaved changes.** When you've changed something but not saved it yet, a yellow **Unsaved: … Go to Save** button appears next to the tabs, and the tab gets a yellow dot. Press that button to jump to the right Save button. If you leave a game, package or review without saving, or close the page, the admin page asks first. In the boxes with **Save changes**, **Undo changes** puts back what was last saved, and **Reset to starting content** (just under the box) puts back the content that came with the website, for that box only.
+
+**"Please check the text".** Some starting texts have this yellow tag, for example VR safety limits and payment questions. They are general on purpose. Please read them and correct them in your own words. The tag goes away when you change the text, or when you press **The text is correct** (or **It's correct** in the FAQ) and then save. Saving only a new price keeps the tag.
 
 **English and Arabic.** Every text has an English box and an Arabic box. If you leave the Arabic box empty, the Arabic site shows the English text.
 
 ### Photos and videos (works the same everywhere)
 
-- **Add:** in a game or package, use the add/upload button. You can pick one file or many.
-- **Change the order:** drag a thumbnail to a new place (this works with your finger too), or use the **◀ ▶** buttons.
-- **The first photo is the card photo.** It's the picture people see on the game card.
+- **Add:** in a game or package, press **+ Add photos or videos**. You can pick one file or many. On a computer you can also drop files onto that box. When the uploads finish, a message says how many worked.
+- **Change the order:** drag the dotted handle on a photo to a new place (this works with your finger too), or use the **◀ ▶** buttons.
+- **The first photo is the card photo.** It's the picture people see on the game card. To make another photo the card photo, press **Make card photo** under it.
+- **Remove:** press **✕** on the photo. If that was a mistake, press **Undo** in the message that appears.
 - **Replace a photo:** add the new one, move it to where you want it, then remove the old one.
-- **Remove:** use the remove button on the thumbnail. The starting photos can be removed and moved exactly like your uploads.
-- **Videos** get a cover picture taken from the video by itself.
+- **Videos** get a cover picture taken from the video by itself. To use a different picture, press **Change cover** under the video.
+- **Then press Save game (or Save package).** New photos and removed photos only count once you've saved. The starting photos can be removed and moved exactly like your uploads.
 
 | Tip | Details |
 |---|---|
-| Photos are shrunk by themselves | The admin page makes them up to 1600 px wide, plus a small 640 px copy for cards, so you can upload straight from your phone. |
+| Photos are shrunk by themselves | The admin page makes them up to 1600 px, plus a smaller copy (up to 1280 px) that phones and game cards use, so you can upload straight from your phone. |
 | Location data is removed | The GPS location and camera details are taken out of every photo before it's uploaded. |
 | iPhone videos: use "Most Compatible" | On your iPhone, go to **Settings → Camera → Formats** and choose **Most Compatible** (H.264) before filming. The default "High Efficiency" (HEVC) format doesn't play on every phone, so the admin page refuses it. |
 | Videos: MP4, up to 60 MB | Keep clips short. 10 to 30 seconds is plenty. |
@@ -242,86 +254,107 @@ Only do step 4 once. If you click it again later, the admin page asks you first,
 
 ### Games
 
-- **Add a game:** click **Add game**. Fill in:
+- **Add a game:** press **+ Add a game**. Fill in:
   - the name, the short line and the description, in English and Arabic
   - the category (VR, Laser Tag, Interactive or Arcade)
   - the price
   - the photos
 
-  Then click **Save**.
-  The game's web address is made from its English name. For example, "Mini Golf" becomes `fresheyejo.com/g/mini-golf`. It never changes after that, even if you rename the game.
-- **Change a price:** open the game and go to the prices. You can set:
-  - **one price**, such as 4 JOD
-  - **several options**, like Laser Tag: 15 min, 20 min, 30 min, 1 hour
-  - **a range**, like Arcade: 0.5 to 1 JOD per play
+  Then press **Add this game**.
+  The game's web address is made from its English name. For example, "Mini Golf" becomes `fresheyejo.com/g/mini-golf`. It never changes after that, even if you rename the game. The game's editor shows this link with a **Copy** button, for Instagram.
+- **Change a game:** press **Edit** next to it, change what you like, then press **Save game**. **← Back to all games** takes you back to the list.
+- **Prices:** choose the type of price:
+  - **One price**, such as 4 JOD
+  - **Several options**, like Laser Tag: 15 min, 20 min, 30 min, 1 hour (**+ Add a price option**)
+  - **From – to**, like Arcade: 0.5 to 1 JOD per play
+  - **No price ("Ask us")**
 
-  If you leave the price empty, the website shows "Ask us". The **price note** is for short extras such as "per person".
-- **Hide a game:** switch it to hidden. It disappears from the website and the scroll hero, but nothing is lost. Switch it back on any time.
-- **Delete a game:** this removes the game **and its uploaded photos and videos for good**. If you're not sure, hide it instead.
-- **Change the order of games:** drag them, or use the **↑ ↓** buttons.
-- **Badges:** **New**, **Most popular**, **Temporarily closed**, **Coming soon**. Tick the ones you want. They show on the game card.
-- **Scroll hero** (the big turning box at the top of the website): every game is one "level".
-  - Choose which games appear (**Show in scroll hero**) and put them in order.
-  - Pick each game's **hero image**. If you don't pick one, the game's first photo is used.
-  - Edit the last level, **Birthday parties**: its title, text, button and picture.
+  If you leave a price empty, the website shows "Ask us". The **price note** is for short extras such as "per person".
+- **Hide a game:** press **Hide** in the list (saved straight away). Or switch off **Show this game on the website** in the editor and save. It disappears from the website and the scroll hero, but nothing is lost. Press **Show** to bring it back.
+- **Delete a game:** **Delete** in the list, or **Delete this game** in the editor. This removes the game **and the photos and videos you uploaded for it, for good**. If you're not sure, hide it instead.
+- **Change the order of games:** drag the dotted handle, or use the **↑ ↓** buttons. The new order is saved straight away.
+- **Labels:** **New**, **Most popular**, **Temporarily closed**, **Coming soon**. Tick the ones you want. They show on the game card. **Temporarily closed** and **Coming soon** also take away the game's Book button and show a short note instead.
+
+### Scroll hero (Games tab → Scroll hero)
+
+The scroll hero is the big moving part at the top of the website. Every game in it is one "level". Its settings are in the **Games** tab: press **Scroll hero** at the top of that tab.
+
+- **Order:** drag the levels, or use **↑ ↓**. **Remove** takes a game out of the scroll hero (the game itself stays). **+ Add to the scroll hero** puts a game back in. There's room for 19 games.
+- **Picture:** press **Change picture** on a level to pick another of that game's photos, or to upload one. If you don't pick one, the game's card photo is used.
+- **Last level, Birthday parties:** its title, text, button (keep it short: up to 20 letters) and picture.
+- Then press **Save changes** under the box.
+- You can also add a game to the scroll hero, or pick its picture, inside the game's editor (**Show this game in the scroll hero** and **Picture in the scroll hero**), then **Save game**.
 
 ### Packages & parties
 
-- **Packages:** you can add, edit, hide and reorder them. Each package has:
+- **Packages** (button at the top of the tab): **+ Add a package**, or **Edit** one and press **Save package**. **Hide**, **Show**, **↑ ↓** and **Delete** work like for games. Each package has:
   - a name and a price per person
-  - what's included (a list)
+  - what's included (**+ Add a line**, up to 10 lines)
   - an optional description
-  - badges and photos
-- **Extras:** balloons and decorations (+35 JOD per party) and face painting (+2 JOD per kid). Change the prices, or add new extras.
-- **Party rules:** add, edit and reorder them, in English and Arabic.
-- **Poster:** this is the picture behind the **See the poster** button. Upload a new one, or remove it to hide the button.
-- **Party planner settings:** the smallest, largest and default number of kids, the latest end time (6:00 PM) and the longest party (2 hours). The planner on the website uses these to work out the estimated total.
+  - labels and photos
+- **Extras, rules & planner** (the other button at the top of the tab), then **Save changes** at the bottom:
+  - **Extras:** balloons and decorations (+35 JOD per party) and face painting (+2 JOD per kid). Change the prices, or press **+ Add an extra**.
+  - **Party rules:** add, edit and reorder them, in English and Arabic. Write **{time}** where the time parties must end by should go, and **{hours}** for the longest party. The website fills them in from the planner settings, so a rule like "Parties last up to {hours} hours and must end by {time}." stays right when you change those settings.
+  - **Party poster:** the picture behind the **See the poster** button. Upload a new one, press **Remove poster (hides the button)**, or **Use the starting picture**. If the poster shows prices, change it when your prices change.
+  - **Party planner:** **Fewest kids**, **Most kids**, **Starting number**, **Parties must end by** (6:00 PM; **00:00 means midnight**) and **Longest party (hours)** (2). The planner on the website uses these to offer start times and work out the estimated total, then types a WhatsApp message to your WhatsApp number.
+  - **Short days, for example Ramadan:** the planner only offers start times inside your opening hours that end by the "must end by" time. If you open after that time, there are no party times on those days. Change the time for that period if you want parties then.
 
 ### Reviews
 
-- The tab name shows how many reviews are waiting, for example **Reviews (2 new)**.
+- When visitors have sent reviews, the **Reviews** tab shows a pink number.
 - **Visitors never see a review until you publish it.**
-- Each waiting review has three buttons:
+- Each review under **Waiting for you** has three buttons:
   - **Publish:** shows it on the website.
-  - **Edit first:** fix a typo, or remove or replace the photo, then publish.
+  - **Edit first:** fix a typo, change the stars, or remove or replace the photo (**Don't publish this photo**), then press **Publish with these changes**.
   - **Delete:** throws it away, with its photo.
-- A **⚠** tag means the review contains a phone number or a link. That's often spam or something private. Edit it out or delete the review.
-- **Published reviews** can be edited, hidden or deleted at any time.
-- **Add a review you got on Instagram or Google:** click **+ Add review**. Then:
+- A **⚠ Check this one** note means the review may contain a phone number or a link. That's often spam or something private. Edit it out with **Edit first**, or delete the review.
+- **On the website:** the published reviews. Each one can be edited (**Edit**, then **Save review**), hidden or deleted at any time. The website always shows the newest date first, so only reviews with the same date can swap places. To move a review up, change its date.
+- **Add a review you got on Instagram or Google:** press **+ Add a review (from Google or Instagram)**. Then:
   1. Copy the text exactly as written.
   2. Add the first name and the first letter of the last name, the stars and the date.
-  3. Choose the source (Google or Instagram) and, if you like, the game.
+  3. Choose where it's from (Google or Instagram) and, if you like, the game.
+  4. Press **Add this review**.
 
-  Please only add real reviews.
-- **Turn the review form on or off:** use the switch in this tab. When it's off, the **Write a review** button disappears, and your published reviews stay on the website.
+  Please only add real reviews. **Open your Google reviews** opens your Google page in a new tab.
+- **Review settings** (at the bottom of the tab; both switches are saved straight away):
+  - **Show reviews on the website:** turn off to hide the whole reviews section.
+  - **Let visitors write reviews:** turns the **Write a review** button on the website on or off. When it's off, your published reviews stay on the website. Until the spam protection is set up (step G), a note says so and the button stays hidden.
 
 ### Opening hours
 
-- **Weekly hours:** set the opening and closing time for each day.
-  - For a day you're closed, remove all its times.
-  - Closing at midnight means **12:00 AM**, the end of that day.
-  - If you stay open past midnight, for example until 2:00 AM, that time counts as part of the same evening.
-- **Special dates:** use these for Ramadan, Eid and holidays. Add a start date and an end date, then either the hours or **Closed**, and a label. For example, label it "Ramadan hours" / «دوام رمضان».
-  Special dates replace the weekly hours on those dates only. Old special dates do no harm, but you can delete them once they've passed.
+- **Every week:** each day has an **Open / Closed** switch. Switch it to **Closed** for a day you're closed. For an open day, set **Opens** and **Closes**.
+  - The **Midnight** button sets the closing time to midnight (12:00 AM, the end of that day).
+  - If you stay open past midnight, for example until 2:00 AM, just choose 2:00 AM as the closing time: a closing time earlier than the opening time means after midnight, the same evening.
+  - **+ Add another time (for a break)** gives a day two opening times. **Copy to every day** copies one day's hours to all days.
+- **Special dates:** use these for Ramadan, Eid and holidays. Press **+ Add a special date**, choose **From** and, for more than one day, **To**, then either set the times or tick **Closed all day**. Add a name if you like, for example "Ramadan hours" / «دوام رمضان». A new special date starts empty and open, so nothing closes by mistake.
+  Special dates replace the weekly hours on those dates only. If two special dates overlap, the one that starts later is used. Old special dates do no harm; **Remove dates that have passed** clears them.
+- The **Preview** at the top shows the next 7 days as you type, and whether you're open now. Press **Save changes** to put the hours on the website.
 - The **Open now / Closed** badge on the website always uses Amman time, wherever the visitor is.
 
 ### Site & texts
 
-- **Contact details:** phone, WhatsApp (typing `07…` is fine), Instagram, address, the Google Maps link and the "See all reviews on Google" link.
-- **Pictures:** the logo, the favicon (the little icon in the browser tab) and the link preview image. The link preview is the picture people see when your link is shared on WhatsApp. It works best at 1200 × 630 px.
-- **Google title and description:** the words Google shows for your site in search results.
-- **Announcement bar:** a strip at the very top of the website. Turn it on or off, write the text in English and Arabic, and add a link if you want one. For example: "Ramadan hours: 8 PM to 2 AM".
-- **Every text on the website**, in English and Arabic: the scroll hero, the trust bar (Safe for kids · Free parking · …), section titles and buttons.
-- **FAQ:** add, remove and reorder questions and answers.
+The buttons at the top of this tab open each part. Each part has its own **Save changes** button.
+
+- **Contact:** **WhatsApp number** (typing `07…` is fine; it's shown as 079 907 0409), **Phone number shown on the website** (shown under the WhatsApp and Call buttons), **Number for the Call button**, **Instagram name**, address, the Google Maps link and the Google reviews link. The **Test** buttons open each link so you can check it. If you change the WhatsApp number and the other numbers were the same old number, the admin page asks whether to change them too.
+- **Name & logo:** the short name, full name, tagline and other taglines (**Use this as the main tagline**), and the pictures: the logo, the icon, the browser tab icon and the link preview picture. The link preview picture is what people see when your link is shared on WhatsApp. It works best at 1200 × 630 px.
+- **Google & sharing:** the page title and description. Google and link previews use the English ones; the Arabic ones show in the browser tab when a visitor switches to Arabic.
+- **Announcement bar:** a strip at the very top of the website. Switch it on or off, write the text in English and Arabic, and choose where a tap goes (nowhere, a part of the website, or another web address). For example: "Ramadan hours: 8 PM to 2 AM".
+- **Trust bar:** the row of short promises under the scroll hero (Safe for kids · Free parking · …), each with an icon.
+- **FAQ:** add, remove and reorder questions and answers. Answers can use **{time}** and **{hours}** too, like the party rules.
 - **How to book:** add, remove and reorder the steps.
-- **Hide all prices:** with one switch, prices disappear everywhere and visitors are asked to message you instead.
+- **Prices:** **Hide all prices on the website** (saved straight away). Prices disappear from games, packages and extras, the party planner shows no total, and visitors see "Ask us". It can't hide prices you typed into other texts yourself (FAQ answers, party rules, the announcement bar) or prices printed on the party poster. A note reminds you about the poster while prices are hidden.
+- **All texts:** every small text on the website, such as section titles and buttons, in English and Arabic. Use the search box (it also finds where a text is used, for example "game card"). Short button texts have a letter limit so they fit on a phone. Words in curly brackets, like {n}, are filled in automatically: keep them. **Reset to starting text** puts one text back.
+- **Backup:** see below.
 
-### Backup
+### Backup (Site & texts → Backup)
 
-- Click **Download backup** about once a month, and always before big changes.
+- Press **Download backup** about once a month, and always before big changes.
 - You get one file. It has your texts, games, packages, reviews, hours and settings.
 - **Photos and videos are not inside the file.** They stay safely in R2, unless you delete them.
 - Keep the file somewhere safe, such as iCloud Drive or Google Drive.
+- There's no button to load a backup file back in yet. See [I want an earlier version back](#i-want-an-earlier-version-back-restore) in Troubleshooting.
+- **Start again** → **Put back the starting content** replaces everything you changed (including published reviews) with the content that came with the website. Download a backup first.
+- **Sign out** is here too, and at the top of every page.
 
 ---
 
@@ -370,7 +403,7 @@ Everything runs on Cloudflare's free plans. The only thing you pay for is the do
 | What | Free allowance | What Fresheye needs |
 |---|---|---|
 | Domain fresheyejo.com | Not free: **about $10 a year** | One renewal a year |
-| Workers (runs the website) | **100,000 requests a day** | Far more than a busy day needs. Photos and style files usually don't count. |
+| Workers (runs the website) | **100,000 requests a day** | Far more than a busy day needs. Each page visit and each photo or video you uploaded counts; the built-in files (styles, scripts, logo) don't. |
 | Workers Builds (publishing) | 3,000 build minutes a month | Each publish takes about a minute |
 | D1 (database) | **5 GB** | Texts and lists: a few MB |
 | R2 (photos and videos) | **10 GB** of storage, no download fees | A photo is about 0.3 MB, a video up to 60 MB |

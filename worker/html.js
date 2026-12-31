@@ -168,30 +168,51 @@ function metaHtml(m) {
 
 const isPhotoRef = (ref) => isSafeRef(ref) && !/\.mp4$/.test(ref);
 
-// The photo the scroll hero shows for a game (same choice as js/hero.part.js):
+// The photo the scroll hero shows for a game (same choice as gameMedia() in js/app.js):
 // heroImage (or that video's cover picture), else the first photo, else the first video's cover.
 function heroPhoto(g) {
   const media = Array.isArray(g.media) ? g.media : [];
+  const asImage = (ref, pool) => {
+    if (!isPhotoRef(ref)) return null;
+    return pool.find((m) => m && m.type === "image" && m.src === ref) || { src: ref };
+  };
   if (g.heroImage) {
     const video = media.find((m) => m && m.type === "video" && m.src === g.heroImage);
-    const pick = video ? video.poster : g.heroImage;
-    if (isPhotoRef(pick)) return pick;
+    const pick = video ? asImage(video.poster, []) : asImage(g.heroImage, media);
+    if (pick) return pick;
   }
   const photo = media.find((m) => m && m.type === "image" && isPhotoRef(m.src));
-  if (photo) return photo.src;
+  if (photo) return photo;
   const video = media.find((m) => m && m.type === "video" && isPhotoRef(m.poster));
-  return video ? video.poster : null;
+  return video ? { src: video.poster } : null;
+}
+
+const HERO_FIRST_SIZES = "(min-width: 760px) 34vw, 60vw";
+const isNum = (n) => typeof n === "number" && Number.isFinite(n);
+
+// The same srcset the page gives a photo (js/app.js FE.img): the small copy (long side 1280 px)
+// and the full photo, each labelled with its real width.
+function srcsetFor(m) {
+  if (!m.thumb || !isPhotoRef(m.thumb) || m.src.endsWith(".svg")) return "";
+  const known = isNum(m.w) && isNum(m.h) && m.w > 0 && m.h > 0;
+  const tw = known ? Math.round(m.w * Math.min(1, 1280 / Math.max(m.w, m.h))) : 720;
+  const w = isNum(m.w) && m.w > 0 ? Math.round(m.w) : 1600;
+  return tw < w ? `/${m.thumb} ${tw}w, /${m.src} ${w}w` : `/${m.src} ${w}w`;
 }
 
 // The first photo of the scroll hero, so the browser can start loading it early.
-// No srcset on purpose: the hero loads its first photo without srcset so both match.
+// It must ask for exactly what the hero's first <img> asks for (same srcset and sizes).
 function heroPreload(view) {
   const ids = (view.settings && view.settings.hero && Array.isArray(view.settings.hero.games)) ? view.settings.hero.games : [];
   for (const id of ids) {
     const g = (view.games || []).find((x) => x.id === id);
     if (!g || g.visible === false) continue;
-    const src = heroPhoto(g);
-    return src ? `<link rel="preload" as="image" href="/${escapeHtml(src)}" fetchpriority="high">` : "";
+    const m = heroPhoto(g);
+    if (!m) return "";
+    const set = srcsetFor(m);
+    return set
+      ? `<link rel="preload" as="image" href="/${escapeHtml(m.src)}" imagesrcset="${escapeHtml(set)}" imagesizes="${HERO_FIRST_SIZES}" fetchpriority="high">`
+      : `<link rel="preload" as="image" href="/${escapeHtml(m.src)}" fetchpriority="high">`;
   }
   return "";
 }
@@ -210,7 +231,30 @@ function replaceBlock(html, name, content) {
   return `${html.slice(0, i + start.length)}\n  ${content}\n  ${html.slice(j)}`;
 }
 
+// Contact links for visitors without JavaScript, from the saved contact details.
+function noJsContact(settings) {
+  const a = escapeHtml;
+  const c = (settings && settings.contact) || {};
+  const addr = c.address || {};
+  const lines = [];
+  if (addr.en || addr.ar) {
+    lines.push(`<p>${a(addr.en || "")}${addr.en && addr.ar ? " · " : ""}${addr.ar ? `<span lang="ar" dir="rtl">${a(addr.ar)}</span>` : ""}</p>`);
+  }
+  if (/^\+?\d{6,15}$/.test(c.phone || "")) lines.push(`<p><a href="tel:${a(c.phone)}" dir="ltr">${a(c.phoneDisplay || c.phone)}</a></p>`);
+  if (/^\d{6,15}$/.test(c.whatsapp || "")) lines.push(`<p><a href="https://wa.me/${a(c.whatsapp)}">WhatsApp · <span lang="ar">واتساب</span></a></p>`);
+  if (/^[A-Za-z0-9._]{1,30}$/.test(c.instagram || "")) lines.push(`<p><a href="https://ig.me/m/${a(c.instagram)}">Instagram · <span lang="ar">إنستغرام</span></a></p>`);
+  return lines.join("\n        ");
+}
+
+// Puts content right after the viewport line (falls back to right after <head>). The hero photo
+// preload must come after the viewport line, or phones think the screen is 980 px wide and
+// download the big photo too.
 function insertAfterHead(html, content) {
+  const vp = /<meta\s+name="viewport"[^>]*>/i.exec(html);
+  if (vp) {
+    const at = vp.index + vp[0].length;
+    return `${html.slice(0, at)}\n  ${content}${html.slice(at)}`;
+  }
   const m = /<head\b[^>]*>/i.exec(html);
   if (!m) return html;
   const at = m.index + m[0].length;
@@ -288,6 +332,7 @@ export async function renderPage(request, env, route) {
   // 3. Fill in the template.
   let html = template.replace(/<script\b/gi, `<script nonce="${nonce}"`);
   html = replaceBlock(html, "FE:META", metaHtml(pageMeta(view, route, origin)));
+  html = replaceBlock(html, "FE:NOJS", noJsContact(view.settings));
   if (data) {
     html = replaceBlock(html, "FE:DATA", `<script nonce="${nonce}">window.FRESHEYE_DATA = ${safeJson(data)};</script>`);
   }

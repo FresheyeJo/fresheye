@@ -7,7 +7,7 @@ import { checkAdmin, teamOrigin } from "../worker/auth.js";
 import { validateSetting, validateItem, whatsappNumber, mediaRef, SETTING_KEYS, InputError } from "../worker/validate.js";
 import { bundled, deepMerge, mergeSettings } from "../worker/db.js";
 import { sniff } from "../worker/media.js";
-import { stripJpeg, reviewFlags } from "../worker/reviews.js";
+import { stripJpeg, reviewFlags, visitorNetwork } from "../worker/reviews.js";
 import { safeJson, pageMeta, renderPage, routeFor, defaultSiteData } from "../worker/html.js";
 
 let passed = 0;
@@ -117,9 +117,23 @@ const jpeg = new Uint8Array([
 const clean = stripJpeg(jpeg);
 const cleanText = Buffer.from(clean).toString("latin1");
 ok(!cleanText.includes("SECRET"), "EXIF/IPTC/comments removed");
-ok(cleanText.includes("JFIF") && clean[0] === 0xff && clean[1] === 0xd8, "JFIF kept");
+ok(!cleanText.includes("JFIF") && clean[0] === 0xff && clean[1] === 0xd8, "all APP segments dropped, start kept");
+ok(Buffer.from(clean).includes(Buffer.from([0x12, 0x34, 0xff, 0x00, 0x56])), "picture data kept");
+// Hidden data after the end-of-image marker, or a second APP1 between scans, must go too.
+const tricky = new Uint8Array([...jpeg, ...enc("AFTER-END-SECRET")]);
+ok(!Buffer.from(stripJpeg(tricky)).toString("latin1").includes("SECRET"), "data after the end removed");
+const twoScans = new Uint8Array([
+  0xff, 0xd8, ...seg(0xdb, new Array(65).fill(1)), ...seg(0xda, [1, 1, 0, 0, 63, 0]), 0x11, 0x22,
+  ...seg(0xe1, enc("Exif\0\0MID-SECRET")), ...seg(0xda, [1, 1, 0, 0, 63, 0]), 0x33, 0xff, 0xd9,
+]);
+ok(!Buffer.from(stripJpeg(twoScans)).toString("latin1").includes("SECRET"), "APP data between scans removed");
 ok(clean[clean.length - 2] === 0xff && clean[clean.length - 1] === 0xd9, "end of image kept");
 throws(() => stripJpeg(new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0xff, 0xff])), "broken jpeg");
+
+ok(visitorNetwork("203.0.113.7") === "203.0.113.7", "IPv4 visitor is the address");
+ok(visitorNetwork("2001:db8:abcd:12:1:2:3:4") === visitorNetwork("2001:0db8:abcd:0012:ffff::1"), "IPv6 visitor is the /64 network");
+ok(visitorNetwork("2001:db8::1") === "2001:0db8:0000:0000::/64", "IPv6 :: expanded");
+ok(visitorNetwork("2001:db8:abcd:12::1") !== visitorNetwork("2001:db8:abcd:13::1"), "different /64 networks differ");
 
 // ---------- 5. Review flags ----------
 ok(reviewFlags("Call me 079 907 0409").includes("phone"), "phone flag");
