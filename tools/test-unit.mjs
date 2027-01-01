@@ -6,7 +6,7 @@ import { webcrypto } from "node:crypto";
 import { checkAdmin, teamOrigin } from "../worker/auth.js";
 import { validateSetting, validateItem, whatsappNumber, mediaRef, SETTING_KEYS, InputError } from "../worker/validate.js";
 import { bundled, deepMerge, mergeSettings } from "../worker/db.js";
-import { sniff } from "../worker/media.js";
+import { sniff, collectMediaRefs } from "../worker/media.js";
 import { stripJpeg, reviewFlags, visitorNetwork } from "../worker/reviews.js";
 import { safeJson, pageMeta, renderPage, routeFor, defaultSiteData } from "../worker/html.js";
 
@@ -89,6 +89,44 @@ ok(JSON.stringify(merged) === JSON.stringify({ a: { b: 1, c: [3] }, d: null }), 
 const polluted = deepMerge({}, JSON.parse('{"__proto__": {"x": 1}}'));
 ok(({}).x === undefined && polluted.x === undefined, "deepMerge ignores __proto__");
 ok(mergeSettings({ features: { hidePrices: true } }).features.reviewForm === defaults.features.reviewForm, "mergeSettings keeps other defaults");
+
+// ---------- 3b. Review screenshots: a new setting with a safe default (the live database needs nothing) ----------
+const SHOT_A = "media/123e4567-e89b-42d3-a456-426614174000.png";
+const SHOT_B = "media/123e4567-e89b-42d3-a456-426614174001.jpg";
+const DEF_SHOTS = defaults.reviewShots.images.length;
+ok(Array.isArray(defaults.reviewShots.images) && defaults.reviewShots.images.every((m) => m.type === "image"), "reviewShots default is a list of pictures", defaults.reviewShots);
+ok(validateSetting("reviewShots", defaults.reviewShots, defaults).images.length === DEF_SHOTS, "the default screenshots pass the checks");
+ok(JSON.stringify(mergeSettings({}).reviewShots) === JSON.stringify(defaults.reviewShots), "reviewShots appears with no saved row");
+const oldSaved = { features: { hidePrices: true }, texts: { "reviews.title": { en: "Reviews", ar: "" } } };
+const oldMerged = mergeSettings(oldSaved);
+ok(oldMerged.reviewShots.images.length === DEF_SHOTS && oldMerged.texts["reviews.shotsTitle"].en === defaults.texts["reviews.shotsTitle"].en &&
+  oldMerged.texts["reviews.title"].en === "Reviews", "existing saved settings + new defaults merge (new text keys appear)");
+ok(mergeSettings({ reviewShots: { title: { en: "Hi", ar: "" } } }).reviewShots.images.length === DEF_SHOTS, "saved title only keeps the default list");
+ok(mergeSettings({ reviewShots: { images: [{ type: "image", src: SHOT_A }] } }).reviewShots.images.length === 1, "saved list replaces the default list");
+ok(defaults.texts["reviews.shotsTitle"].ar && defaults.texts["reviews.shotAlt"].en.includes("{n}") && defaults.texts["reviews.shotAlt"].ar.includes("{n}"), "new text keys in English and Arabic");
+ok(defaultSiteData("https://fresheyejo.com").settings.reviewShots.images.length === DEF_SHOTS, "page data (defaults) has reviewShots");
+const shot = { type: "image", src: SHOT_A, thumb: SHOT_B, poster: "images/party/party-01.jpg", w: 1170, h: 2532, alt: { en: " Google review ", ar: "" }, extra: "dropped" };
+const vShots = validateSetting("reviewShots", { images: [shot], junk: 1 }, defaults);
+ok(vShots.images.length === 1 && vShots.images[0].src === SHOT_A && vShots.images[0].thumb === SHOT_B && vShots.images[0].poster === null &&
+  vShots.images[0].alt.en === "Google review" && !("extra" in vShots.images[0]) && !("junk" in vShots) && !("title" in vShots), "reviewShots allow-list + trim", vShots);
+ok(validateSetting("reviewShots", { images: [{ ...shot, alt: { en: " ", ar: "" } }] }).images[0].alt === null, "empty description → null");
+ok(validateSetting("reviewShots", { images: [{ type: "image", src: "images/games/flash-game-01.jpg" }] }).images[0].thumb === null, "static images/ picture ok");
+ok(validateSetting("reviewShots", { title: { en: "From our guests", ar: "" } }).title.en === "From our guests", "optional title");
+ok(validateSetting("reviewShots", { images: new Array(30).fill(shot) }).images.length === 30, "30 screenshots ok");
+throws(() => validateSetting("reviewShots", { images: new Array(31).fill(shot) }), "31 screenshots refused");
+throws(() => validateSetting("reviewShots", { images: [{ ...shot, type: "video", poster: SHOT_B }] }), "screenshot can't be a video");
+throws(() => validateSetting("reviewShots", { images: [{ ...shot, src: "media/123e4567-e89b-42d3-a456-426614174000.mp4" }] }), "screenshot file can't be an MP4");
+throws(() => validateSetting("reviewShots", { images: [{ ...shot, src: "pending/123e4567-e89b-42d3-a456-426614174000.jpg" }] }), "screenshot can't be a waiting (pending) photo");
+throws(() => validateSetting("reviewShots", { images: [{ ...shot, src: "videos/x.jpg" }] }), "screenshot from videos/ refused");
+throws(() => validateSetting("reviewShots", { images: [{ ...shot, src: "https://evil.example/x.png" }] }), "screenshot from another website refused");
+throws(() => validateSetting("reviewShots", { images: [{ ...shot, src: "images/../worker/index.js" }] }), "screenshot path with .. refused");
+throws(() => validateSetting("reviewShots", { images: [{ ...shot, thumb: "favicon.svg" }] }), "screenshot small copy must be media/ or images/");
+throws(() => validateSetting("reviewShots", { images: [{ ...shot, alt: { en: "a".repeat(201), ar: "" } }] }), "description over 200 refused");
+throws(() => validateSetting("reviewShots", { images: "nope" }), "images must be a list");
+throws(() => validateSetting("reviewShots", { images: ["media/x.png"] }), "a screenshot must be a picture item");
+throws(() => validateSetting("reviewShots", { title: { en: "a".repeat(81), ar: "" } }), "title over 80 refused");
+const shotRefs = collectMediaRefs({ images: [shot] });
+ok(shotRefs.has(SHOT_A) && shotRefs.has(SHOT_B) && shotRefs.size === 2, "clean-up finds both files of a screenshot", [...shotRefs]);
 
 // ---------- 4. File types and photo cleaning ----------
 const enc = (s) => [...Buffer.from(s, "latin1")];

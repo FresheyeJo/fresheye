@@ -320,6 +320,18 @@ The scroll hero is the big moving part at the top of the website. Every game in 
   - **Show reviews on the website:** turn off to hide the whole reviews section.
   - **Let visitors write reviews:** turns the **Write a review** button on the website on or off. When it's off, your published reviews stay on the website. Until the spam protection is set up (step G), a note says so and the button stays hidden.
 
+### Review screenshots (Reviews tab → Review screenshots)
+
+Got a nice review on Google, Instagram or WhatsApp? Take a screenshot on your phone and put it on the website. The screenshots show in a row under the reviews. Visitors can swipe through them and tap one to see it big.
+
+- Press **+ Add screenshots** and pick one or several pictures. They're made smaller by themselves, and the whole picture is kept (nothing is cut off).
+- Change the order by dragging the dotted handle, or with **↑ ↓**. **✕** removes a screenshot (**Undo** in the message puts it back).
+- **Short description (optional):** a few words such as "Google review from Sara". Blind visitors hear it read out.
+- **Heading above the screenshots (optional):** leave it empty to use "Screenshots from our visitors".
+- Then press **Save changes**. Removed screenshots are deleted for good once you save.
+- **Before uploading:** cover or crop out phone numbers, and only use reviews that people posted publicly or said you may share.
+- The row only shows when there's at least one screenshot, and it hides with the rest of the reviews when **Show reviews on the website** is off.
+
 ### Opening hours
 
 - **Every week:** each day has an **Open / Closed** switch. Switch it to **Closed** for a day you're closed. For an open day, set **Opens** and **Closes**.
@@ -578,7 +590,7 @@ npx wrangler d1 execute fresheye-db --remote --command "SELECT id, position, vis
 {
   v: 1,
   source: "d1",              // "defaults" when the front end builds it from data/*.js
-  settings: { brand, contact, seo, announcement, texts, trust, hero, party, hours, faq, steps, features },
+  settings: { brand, contact, seo, announcement, texts, trust, hero, party, hours, faq, steps, features, reviewShots },
   games: [ /* visible only, in position order */ ],
   packages: [ /* visible only, in order */ ],
   reviews: [ /* visible only, newest first, max 60 */ ],

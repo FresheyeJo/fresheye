@@ -217,6 +217,8 @@
       "reviews.source.google": { en: "Google review", ar: "تقييم على جوجل" },
       "reviews.source.site": { en: "From our website", ar: "من موقعنا" },
       "reviews.source.instagram": { en: "From Instagram", ar: "من إنستغرام" },
+      "reviews.shotsTitle": { en: "Screenshots from our visitors", ar: "لقطات من تقييمات زوّارنا" },
+      "reviews.shotAlt": { en: "Review screenshot {n}", ar: "لقطة تقييم {n}" },
 
       "form.title": { en: "Write a review", ar: "اكتب تقييمك" },
       "form.stars": { en: "Your rating", ar: "تقييمك" },
@@ -470,6 +472,25 @@
     ],
 
     /* Switches */
-    features: { hidePrices: false, reviewForm: true, showReviews: true }
+    features: { hidePrices: false, reviewForm: true, showReviews: true },
+
+    /* Screenshots of reviews (Google, Instagram, WhatsApp…) shown under the review cards. Added from the admin page. */
+    /* Screenshots of reviews (owner's Review.png, last name blurred; parents agreed to show the children) */
+    reviewShots: {
+      "images": [
+        {
+          "type": "image",
+          "src": "images/reviews/review-01.jpg",
+          "thumb": null,
+          "poster": null,
+          "w": 720,
+          "h": 912,
+          "alt": {
+            "en": "Google review, 5 stars: “The best place for a birthday. The staff are very helpful and kind and care about every detail. I'd give more than 5 stars.”",
+            "ar": "تقييم على Google بخمس نجوم: «احلى مكان لعيد الميلاد والموظفين كتير متعاونين ولطيفين بالتعامل وبيهتموا بادق التفاصيل»"
+          }
+        }
+      ]
+    }
   };
 })(typeof window !== "undefined" ? window : globalThis);

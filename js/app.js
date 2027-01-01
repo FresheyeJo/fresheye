@@ -147,10 +147,11 @@
     }
     // Make sure every part exists, so a missing setting never breaks the page.
     const s = d.settings;
-    ["brand", "contact", "seo", "announcement", "texts", "hero", "party", "hours", "features"].forEach(function (k) {
+    ["brand", "contact", "seo", "announcement", "texts", "hero", "party", "hours", "features", "reviewShots"].forEach(function (k) {
       if (!isObj(s[k])) s[k] = {};
     });
     ["trust", "faq", "steps"].forEach(function (k) { if (!Array.isArray(s[k])) s[k] = []; });
+    if (!Array.isArray(s.reviewShots.images)) s.reviewShots.images = [];
     if (!isObj(s.hours.weekly)) s.hours.weekly = {};
     if (!Array.isArray(s.hours.special)) s.hours.special = [];
     if (!isObj(s.party.kids)) s.party.kids = {};
@@ -2410,18 +2411,94 @@ function initHero(FE) {
         h("div", { class: "fe-rsum__actions" }, [writeBtn, googleBtn])
       ]);
     }
+    const shots = reviewShots();
+    let cards;
+    if (list.length) cards = h("div", { class: "fe-reviews__grid", id: "fe-reviews-grid" }, list.slice(0, reviewsShown).map(reviewCard));
+    // Only screenshots (no written reviews yet): no "No reviews yet" box, just the buttons
+    else if (shots.length) cards = (writeBtn || googleBtn) ? h("div", { class: "fe-rsum__actions fe-reveal" }, [writeBtn, googleBtn]) : null;
+    else cards = h("div", { class: "fe-empty fe-frame fe-reveal" }, [
+      h("span", { class: "fe-empty__icon" }, icon("star")),
+      h("p", { text: t("reviews.empty") }),
+      h("div", { class: "fe-empty__actions" }, [writeBtn, googleBtn])
+    ]);
     append(box, [
       sectionHead("reviews", "reviews.title", "reviews.subtitle"),
       summary,
-      list.length ? h("div", { class: "fe-reviews__grid", id: "fe-reviews-grid" }, list.slice(0, reviewsShown).map(reviewCard)) : h("div", { class: "fe-empty fe-frame fe-reveal" }, [
-        h("span", { class: "fe-empty__icon" }, icon("star")),
-        h("p", { text: t("reviews.empty") }),
-        h("div", { class: "fe-empty__actions" }, [writeBtn, googleBtn])
-      ]),
+      cards,
       list.length > reviewsShown ? h("div", { class: "fe-more" },
-        h("button", { class: "fe-btn fe-btn--ghost", type: "button", "data-action": "more-reviews" }, t("reviews.more"))) : null
+        h("button", { class: "fe-btn fe-btn--ghost", type: "button", "data-action": "more-reviews" }, t("reviews.more"))) : null,
+      shots.length ? shotsStrip(shots) : null
+    ]);
+    const track = $(".fe-shots__track", box);
+    if (track) syncShots(track);
+  }
+
+  // Screenshots of reviews (from Google, Instagram, WhatsApp…): a row you can swipe, each opens full screen
+  function reviewShots() {
+    return arr(S.reviewShots.images).filter(function (m) { return isObj(m) && m.type === "image" && isRealMedia(m.src); });
+  }
+  function shotAlt(m, i) { return L(m.alt).trim() || t("reviews.shotAlt", { n: i + 1 }); }
+  function shotsStrip(shots) {
+    const title = L(S.reviewShots.title).trim() || t("reviews.shotsTitle");
+    const arrow = function (dir) {
+      return h("button", { class: "fe-shots__nav", type: "button", "data-action": "shots-" + dir, "aria-label": t(dir === "prev" ? "a11y.prev" : "a11y.next"), "aria-controls": "fe-shots-track" }, icon(dir));
+    };
+    const track = h("ul", { class: "fe-shots__track", id: "fe-shots-track", "aria-labelledby": "fe-shots-title" }, shots.map(function (m, i) {
+      const alt = shotAlt(m, i);
+      const known = isNum(m.w) && isNum(m.h) && m.w > 0 && m.h > 0;
+      const r = known ? clamp(m.w / m.h, 0.3, 3) : 0.5;
+      // On screen: up to 384 px high (320 px on phones) and up to 544 px wide (80% of a phone screen)
+      const sizes = "(min-width: 760px) " + Math.round(Math.min(384 * r, 544)) + "px, " + Math.round(Math.min(320 * r, 312)) + "px";
+      return h("li", { class: "fe-shots__item", style: { "--r": String(Math.round(r * 1000) / 1000) } },
+        h("button", { class: "fe-shots__btn", type: "button", "data-action": "review-shot", "data-i": i, "aria-label": t("game.fullscreen") + ": " + alt },
+          img(m, { alt: alt, sizes: sizes })));
+    }));
+    let raf = 0;
+    track.addEventListener("scroll", function () {
+      if (raf) return;
+      raf = requestAnimationFrame(function () { raf = 0; syncShots(track); });
+    }, { passive: true });
+    return h("div", { class: "fe-shots fe-reveal" }, [
+      h("div", { class: "fe-shots__head" }, [
+        h("h3", { class: "fe-shots__title", id: "fe-shots-title", text: title }),
+        h("div", { class: "fe-shots__navs" }, [arrow("prev"), arrow("next")])
+      ]),
+      track
     ]);
   }
+  // Arrows only when the row is wider than the screen; at either end that arrow is switched off.
+  // (In Arabic the row starts on the right and scrollLeft counts down from 0.)
+  function syncShots(track) {
+    const wrap = track.closest(".fe-shots");
+    if (!wrap) return;
+    const max = track.scrollWidth - track.clientWidth;
+    const pos = Math.abs(track.scrollLeft);
+    wrap.classList.toggle("is-scrollable", max > 4);
+    $$(".fe-shots__nav", wrap).forEach(function (b) {
+      const off = b.getAttribute("data-action") === "shots-prev" ? pos < 4 : pos > max - 4;
+      b.setAttribute("aria-disabled", off ? "true" : "false");
+    });
+  }
+  function scrollShots(btn, dir) {
+    const wrap = btn.closest(".fe-shots");
+    const track = wrap && $(".fe-shots__track", wrap);
+    if (!track || btn.getAttribute("aria-disabled") === "true") return;
+    const step = Math.max(160, track.clientWidth * 0.8) * dir * (LANG === "ar" ? -1 : 1);
+    track.scrollBy({ left: step, behavior: reducedMotion() ? "auto" : "smooth" });
+  }
+  function openShot(btn) {
+    const i = +btn.getAttribute("data-i");
+    const m = reviewShots()[i];
+    if (!m) return;
+    // Safari doesn't focus a clicked button: do it, so focus comes back here when the picture closes
+    try { btn.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    openPicture(m, shotAlt(m, i));
+  }
+  let shotsResize = 0;
+  window.addEventListener("resize", function () {
+    clearTimeout(shotsResize);
+    shotsResize = setTimeout(function () { const tr = $(".fe-shots__track"); if (tr) syncShots(tr); }, 150);
+  });
   function moreReviews() {
     const before = reviewsShown;
     reviewsShown += REVIEWS_STEP;
@@ -2915,6 +2992,8 @@ function initHero(FE) {
       }
       if (a === "write-review") { openReviewForm(); return; }
       if (a === "more-reviews") { moreReviews(); return; }
+      if (a === "review-shot") { openShot(x); return; }
+      if (a === "shots-prev" || a === "shots-next") { scrollShots(x, a === "shots-next" ? 1 : -1); return; }
       return;
     }
     if ((x = el.closest("[data-scroll]"))) {

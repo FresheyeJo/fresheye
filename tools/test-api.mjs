@@ -342,6 +342,70 @@ async function main() {
   await admin("DELETE", "/api/admin/settings/hero");
   check((await req("GET", `/${upPng.data.key}`)).status === 404, "resetting a setting deletes media nobody uses");
 
+  // ---------- Review screenshots (setting "reviewShots": new key; default from data/config.js) ----------
+  await import("../data/config.js");
+  const DEFAULT_SHOTS = globalThis.FRESHEYE_DEFAULTS.reviewShots;
+  const siteNoShots = await req("GET", "/api/site");
+  check(siteNoShots.status === 200 && siteNoShots.data.source === "d1" && JSON.stringify(siteNoShots.data.settings.reviewShots) === JSON.stringify(DEFAULT_SHOTS),
+    "reviewShots default in /api/site with nothing saved", siteNoShots.data && siteNoShots.data.settings.reviewShots);
+  const shotMain = await upload("image", PNG);
+  const shotSmall = await upload("image", makeJpeg("SHOT-SMALL"));
+  const shotOther = await upload("image", makeJpeg("SHOT-OTHER"));
+  check([shotMain, shotSmall, shotOther].every((u) => u.status === 200), "upload screenshot files");
+  const shotsValue = {
+    images: [
+      { type: "image", src: shotMain.data.key, thumb: shotSmall.data.key, poster: null, w: 1170, h: 2532, alt: { en: "Google review", ar: "تقييم جوجل" } },
+      { type: "image", src: shotOther.data.key, thumb: shotOther.data.key, poster: null, w: 900, h: 1600, alt: null },
+    ],
+  };
+  const anonShots = await req("PUT", "/api/admin/settings/reviewShots", { json: { value: shotsValue } });
+  check(anonShots.status === 401 && anonShots.data && anonShots.data.signIn === true, "reviewShots: anonymous PUT refused", anonShots.status);
+  const wrongShots = await req("PUT", "/api/admin/settings/reviewShots", { token: WRONG_EMAIL, json: { value: shotsValue } });
+  check(wrongShots.status === 401, "reviewShots: wrong email refused", wrongShots.status);
+  const crossShots = await admin("PUT", "/api/admin/settings/reviewShots", { json: { value: shotsValue }, origin: "https://evil.example" });
+  check(crossShots.status === 403, "reviewShots: PUT from another site refused", crossShots.status);
+  const anonDelShots = await req("DELETE", "/api/admin/settings/reviewShots");
+  check(anonDelShots.status === 401, "reviewShots: anonymous DELETE refused", anonDelShots.status);
+  check((await admin("GET", "/api/admin/state")).data.saved.reviewShots === undefined, "refused changes saved nothing");
+  const putShots = await admin("PUT", "/api/admin/settings/reviewShots", { json: { value: shotsValue } });
+  check(putShots.status === 200 && putShots.data.value.images.length === 2 && putShots.data.settings.reviewShots.images[0].alt.en === "Google review",
+    "reviewShots saved", putShots.data);
+  const siteShots = await req("GET", "/api/site");
+  const siteList = siteShots.data.settings.reviewShots.images;
+  check(siteList.length === 2 && siteList[0].src === shotMain.data.key && siteList[0].thumb === shotSmall.data.key && siteList[1].alt === null && siteList[0].w === 1170,
+    "reviewShots in /api/site, in order", siteList);
+  const pageShots = await req("GET", "/");
+  check(!hasIndex || (pageShots.text.includes(shotMain.data.key) && pageShots.text.includes(shotSmall.data.key)), "reviewShots in the page data");
+  check((await req("GET", `/${shotMain.data.key}`)).status === 200 && (await req("GET", `/${shotSmall.data.key}`)).status === 200, "screenshot files are public");
+  const badShots = [
+    [{ images: [{ type: "video", src: upMp4.data.key, thumb: null, poster: shotSmall.data.key }] }, "a video"],
+    [{ images: [{ type: "image", src: "pending/123e4567-e89b-42d3-a456-426614174000.jpg" }] }, "a waiting photo"],
+    [{ images: [{ type: "image", src: "https://evil.example/x.png" }] }, "another website's picture"],
+    [{ images: new Array(31).fill(shotsValue.images[1]) }, "31 screenshots"],
+  ];
+  for (const [value, what] of badShots) {
+    const r = await admin("PUT", "/api/admin/settings/reviewShots", { json: { value } });
+    check(r.status === 400 && r.data.ok === false && typeof r.data.error === "string", `reviewShots refuses ${what}`, r.status);
+  }
+  check((await req("GET", `/${shotMain.data.key}`)).status === 200, "refused saves delete nothing");
+  // A file used by a screenshot AND somewhere else: resetting the other place keeps it.
+  await admin("PUT", "/api/admin/settings/hero", { json: { value: { final: { image: shotOther.data.key } } } });
+  await admin("DELETE", "/api/admin/settings/hero");
+  check((await req("GET", `/${shotOther.data.key}`)).status === 200, "a file still used by a screenshot is never deleted");
+  // Remove the first screenshot → both its files are deleted; the other one stays.
+  const lessShots = await admin("PUT", "/api/admin/settings/reviewShots", { json: { value: { images: [shotsValue.images[1]] } } });
+  check(lessShots.status === 200 && lessShots.data.settings.reviewShots.images.length === 1, "remove a screenshot", lessShots.status);
+  check((await req("GET", `/${shotMain.data.key}`)).status === 404 && (await req("GET", `/${shotSmall.data.key}`)).status === 404, "removed screenshot's files deleted from storage");
+  check((await req("GET", `/${shotOther.data.key}`)).status === 200, "the other screenshot stays");
+  check((await req("GET", "/api/site")).data.settings.reviewShots.images.length === 1, "/api/site shows the change");
+  // Changing only the title keeps the pictures' files (the list is replaced by what was sent).
+  const titleOnly = await admin("PUT", "/api/admin/settings/reviewShots", { json: { value: { title: { en: "From our guests", ar: "" }, images: [shotsValue.images[1]] } } });
+  check(titleOnly.status === 200 && titleOnly.data.settings.reviewShots.title.en === "From our guests" && (await req("GET", `/${shotOther.data.key}`)).status === 200, "title change keeps the files");
+  // Reset (DELETE) → back to the empty list and the last file is deleted.
+  const resetShots = await admin("DELETE", "/api/admin/settings/reviewShots");
+  check(resetShots.status === 200 && JSON.stringify(resetShots.data.settings.reviewShots) === JSON.stringify(DEFAULT_SHOTS), "reset reviewShots → back to the default list", resetShots.data);
+  check((await req("GET", `/${shotOther.data.key}`)).status === 404, "resetting reviewShots deletes its files");
+
   // ---------- Packages and reviews (admin) ----------
   const pk = await admin("POST", "/api/admin/packages", { json: { item: { name: { en: "Package Test", ar: "" }, price: 15, includes: [{ en: "Fun", ar: "" }] } } });
   check(pk.status === 200 && pk.data.item.id === "package-test", "create package", pk.data);

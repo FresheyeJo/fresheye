@@ -592,6 +592,26 @@ function validateFeatures(v) {
   });
 }
 
+// Screenshots of reviews (from Google, Instagram, WhatsApp…) shown under the review cards.
+// Pictures only (no videos), uploaded files or the site's own images/ folder, at most 30.
+const MAX_REVIEW_SHOTS = 30;
+function validateReviewShots(v) {
+  return partial(v, "Review screenshots", {
+    title: (x) => l10n(x, "Screenshots heading", 80),
+    images: (x) =>
+      list(x, "Review screenshots", MAX_REVIEW_SHOTS).map((m, i) => {
+        const label = `Screenshot ${i + 1}`;
+        if (isObj(m) && m.type === "video") throw new InputError(`${label} must be a picture, not a video.`);
+        const item = mediaItem(m, label);
+        for (const ref of [item.src, item.thumb]) {
+          if (ref && !ref.startsWith("media/") && !ref.startsWith("images/")) throw new InputError(`${label} isn't a valid file path.`);
+        }
+        const alt = item.alt && (item.alt.en || item.alt.ar) ? item.alt : null;
+        return { ...item, poster: null, alt };
+      }),
+  });
+}
+
 const SETTING_VALIDATORS = {
   brand: validateBrand,
   contact: validateContact,
@@ -605,6 +625,7 @@ const SETTING_VALIDATORS = {
   faq: validateFaq,
   steps: validateSteps,
   features: validateFeatures,
+  reviewShots: validateReviewShots,
 };
 
 export const SETTING_KEYS = Object.keys(SETTING_VALIDATORS);

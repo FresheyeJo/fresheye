@@ -2153,6 +2153,7 @@
     const el = h("div", { class: "editor" }, [
       h("div", { class: "editor-top" }, [btn("← Back to reviews", () => done.close(), "btn-ghost"), titleEl]),
       isNew ? notice("Copy a real review exactly as the customer wrote it (for example from Google or Instagram). Use their first name and maybe an initial, never a full name or phone number.", "info") : null,
+      isNew ? notice("Only have a screenshot of a review? Don't add it here. Go back and use \"Review screenshots\" further down this tab: no text needed, and the whole picture is shown.", "info") : null,
       card(null, null, [
         switchRow("Show this review on the website", draft.visible !== false, (v) => { draft.visible = v; mark(); }),
         group("Stars", starInput(draft.stars, (n) => { draft.stars = n; mark(); })),
@@ -2170,7 +2171,7 @@
           field("Date", dateInput(draft.date, (v) => { draft.date = v; mark(); }), { hint: "The website shows the newest reviews first." }),
           field("Game (optional)", gameSelect(draft.gameId, (v) => { draft.gameId = v; mark(); })),
         ]),
-        group("Photo (optional)", imagePicker({ value: draft.photo, nullable: true, emptyText: "No photo", onChange: (ref) => { draft.photo = ref; mark(); } })),
+        group("Photo (optional)", imagePicker({ value: draft.photo, nullable: true, emptyText: "No photo", onChange: (ref) => { draft.photo = ref; mark(); } }), "A photo from the visit, shown small next to the review. For a screenshot of a review, use \"Review screenshots\" instead."),
       ]),
       !isNew ? h("div", { class: "editor-danger" }, [btn("Delete this review", () => done.remove(review), "btn-danger-ghost")]) : null,
       bar.el,
@@ -2201,10 +2202,152 @@
     return { el, isDirty: d.isDirty, dispose: d.clean, focus: () => titleEl.focus() };
   }
 
+  // Screenshots of reviews (from Google, Instagram, WhatsApp…): upload, order, describe, remove.
+  // Works on o.items (the box's list). o: {items, onChange(), max, saveName}
+  const MAX_SHOTS = 30;
+  function shotsManager(o) {
+    const items = o.items;
+    const max = o.max || MAX_SHOTS;
+    const saveName = "\"" + (o.saveName || "Save changes") + "\"";
+    let doneOk = 0, doneFail = 0, busy = 0;
+    const list = h("ol", { class: "list-rows shots-list" });
+    const queue = h("ul", { class: "upload-queue", "aria-live": "polite" });
+    const inputEl = fileInput("image/*,.heic,.heif", true);
+    const addB = btn("+ Add screenshots", () => inputEl.click(), "btn-add");
+    inputEl.addEventListener("change", () => {
+      const files = Array.from(inputEl.files || []);
+      inputEl.value = "";
+      if (files.length) handleFiles(files);
+    });
+    const wrap = h("div", { class: "media shots" }, [list, queue, addB, inputEl]);
+    // Desktop: pictures can also be dropped onto this box.
+    wrap.addEventListener("dragover", (e) => { if (e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf("Files") >= 0) { e.preventDefault(); wrap.classList.add("drop-on"); } });
+    wrap.addEventListener("dragleave", () => wrap.classList.remove("drop-on"));
+    wrap.addEventListener("drop", (e) => {
+      if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+      e.preventDefault();
+      wrap.classList.remove("drop-on");
+      handleFiles(Array.from(e.dataTransfer.files));
+    });
+    async function handleFiles(files) {
+      if (items.length + files.length > max) {
+        toast("You can have up to " + max + " screenshots. Remove some first.", "error");
+        files = files.slice(0, Math.max(0, max - items.length));
+      }
+      if (!files.length) return;
+      busy++;
+      const rows = files.map((f) => ({ f, r: uploadRow(queue, f.name || "Picture") }));
+      for (const { f, r } of rows) {
+        try {
+          if (isVideoFile(f) || !isImageFile(f)) throw new ApiError("This file isn't a picture. Please choose a screenshot (PNG or JPG).");
+          // Same as game photos: made smaller (whole picture, nothing cut off), hidden data removed, plus a small copy.
+          const m = await uploadPhoto(f, r.progress, r.say);
+          items.push(m);
+          paint();
+          o.onChange();
+          r.done();
+          doneOk++;
+        } catch (e) {
+          r.fail(e.message || "The upload didn't work. Please try again.");
+          doneFail++;
+          if (e.expired) {
+            const at = rows.findIndex((y) => y.r === r);
+            rows.slice(at + 1).forEach((x) => { x.r.fail("Not uploaded: please sign in again first."); doneFail++; });
+            break;
+          }
+        }
+      }
+      busy--;
+      if (!busy) {
+        const what = (n) => n + (n === 1 ? " screenshot" : " screenshots");
+        if (doneOk) toast(what(doneOk) + " uploaded" + (doneFail ? ", " + what(doneFail) + " didn't work (see the red message)" : "") + ". Press " + saveName + " to put " + (doneOk === 1 ? "it" : "them") + " on the website.", doneFail ? "error" : "info");
+        else if (doneFail) toast("Nothing was uploaded. The red message explains why.", "error");
+        doneOk = 0; doneFail = 0;
+      }
+    }
+    function move(from, to, act) {
+      if (to < 0 || to >= items.length || from === to) return;
+      moveIn(items, from, to);
+      paint(to, act);
+      o.onChange();
+    }
+    function remove(i) {
+      const [m] = items.splice(i, 1);
+      paint(Math.min(i, items.length - 1), "remove");
+      o.onChange();
+      toast("Screenshot removed. Press " + saveName + " to keep this change.", "info", {
+        label: "Undo",
+        run: () => {
+          if (items.indexOf(m) >= 0) return;
+          items.splice(Math.min(i, items.length), 0, m);
+          paint(i, "remove");
+          o.onChange();
+        },
+      });
+    }
+    function paint(focusIdx, act) {
+      list.replaceChildren();
+      items.forEach((m, i) => {
+        list.appendChild(h("li", { class: "list-row shot-row", "data-sort-item": "", "data-idx": i }, [
+          h("div", { class: "row-tools" }, [
+            dragHandle("Drag to move this screenshot"),
+            iconBtn(UP, "Move screenshot " + (i + 1) + " up", () => move(i, i - 1, "up"), { disabled: i === 0, "data-act": "up" }),
+            iconBtn(DOWN, "Move screenshot " + (i + 1) + " down", () => move(i, i + 1, "down"), { disabled: i === items.length - 1, "data-act": "down" }),
+            iconBtn(CROSS, "Remove screenshot " + (i + 1), () => remove(i), { class: "icon-danger", "data-act": "remove" }),
+          ]),
+          h("div", { class: "row-body shot-body" }, [
+            h("div", { class: "shot-pic" }, pic(m.thumb || m.src, "Screenshot " + (i + 1), "shot-img")),
+            l10nField("Screenshot " + (i + 1) + ": short description (optional)", m, "alt", {
+              max: 200, onChange: () => o.onChange(),
+              hint: "Read out to blind visitors. For example: \"Google review from Sara\".",
+              placeholder: { en: "Review screenshot " + (i + 1), ar: "Empty = shows the English" },
+            }),
+          ]),
+        ]));
+      });
+      if (!items.length) list.appendChild(h("li", { class: "list-empty", text: "No screenshots yet. The website only shows this part once you add one." }));
+      if (focusIdx !== undefined && focusIdx >= 0) focusIn(list, focusIdx, act);
+    }
+    sortable(list, (from, to) => move(from, to));
+    paint();
+    return { el: wrap, busy: () => busy > 0 };
+  }
+
+  function reviewShotsSection() {
+    let mgr = null;
+    const defTitle = () => (S.settings.texts && S.settings.texts["reviews.shotsTitle"]) || {};
+    return settingsSection({
+      key: "reviewShots", tab: "reviews", title: "Review screenshots", empty: { images: [] }, allowReset: false,
+      intro: "Pictures of reviews people sent you or posted on Google, Instagram or WhatsApp. The website shows them in a row under the reviews, and visitors can tap one to see it big.",
+      build: (dr, mark) => {
+        dr.images = arr(dr.images).filter(isObj);
+        mgr = shotsManager({ items: dr.images, onChange: mark });
+        return [
+          notice("Tip: cover or crop out phone numbers and last names before uploading. Only use screenshots of reviews people posted publicly or gave you permission to share.", "info"),
+          mgr.el,
+          h("p", { class: "hint", text: "Screenshots are made smaller automatically and keep their whole shape (nothing is cut off). You can pick several at once. Up to " + MAX_SHOTS + "." }),
+          l10nField("Heading above the screenshots (optional)", dr, "title", {
+            max: 80, onChange: mark,
+            hint: "Leave empty to use \"" + (defTitle().en || "Screenshots from our visitors") + "\".",
+            placeholder: { en: defTitle().en || "", ar: defTitle().ar || "" },
+          }),
+        ];
+      },
+      validate: () => (mgr && mgr.busy() ? "Please wait until the uploads have finished, then press Save again." : null),
+      prepare: (dr) => {
+        const value = { images: dr.images.map((m) => Object.assign({}, m, { alt: m.alt && (String(m.alt.en || "").trim() || String(m.alt.ar || "").trim()) ? m.alt : null })) };
+        if (dr.title && (String(dr.title.en || "").trim() || String(dr.title.ar || "").trim())) value.title = dr.title;
+        return value;
+      },
+    });
+  }
+
   function buildReviewsTab(panel) {
     const listView = h("div");
     const editorView = h("div", { hidden: true });
     const host = editorHost(listView, editorView);
+    // "Go to Save" for the screenshots box while a review is open: back to the list first.
+    listView.revealMe = () => { host.leave(); };
 
     // Waiting reviews (sent by visitors through the website form)
     const pendingTitle = h("h2", { class: "card-title" });
@@ -2357,6 +2500,7 @@
           gUrl && /^https:/.test(gUrl) ? h("a", { class: "btn btn-ghost", href: gUrl, target: "_blank", rel: "noopener", text: "Open your Google reviews" }) : null,
         ]),
       ]),
+      reviewShotsSection().el,
       card("Review settings", null, [
         featureSwitch("showReviews", "Show reviews on the website", "Turn off to hide the whole reviews section."),
         featureSwitch("reviewForm", "Let visitors write reviews", "Adds a \"Write a review\" button. New reviews wait above until you publish them."),
@@ -2863,6 +3007,7 @@
     "reviews.write": "\"Write a review\" button", "reviews.empty": "When there are no reviews", "reviews.google": "\"See all reviews on Google\" link",
     "reviews.source.google": "Tag: Google review", "reviews.source.site": "Tag: review from this website", "reviews.source.instagram": "Tag: Instagram review",
     "reviews.photo": "Review photo (screen readers)", "reviews.guest": "Name shown when a review has no name",
+    "reviews.shotsTitle": "Heading above the review screenshots", "reviews.shotAlt": "Review screenshot without a description (screen readers)",
     "form.title": "Review form title", "form.stars": "Stars field", "form.text": "Review text field", "form.textHint": "Hint under the review text", "form.name": "Name field",
     "form.game": "Game field", "form.gameNone": "\"No game\" choice", "form.photo": "Photo field", "form.photoHint": "Hint under the photo field",
     "form.noContact": "\"No phone numbers\" note", "form.submit": "Send button", "form.sending": "\"Sending…\" message", "form.thanks": "Thank-you message",
@@ -2899,6 +3044,8 @@
     "visit.directions": "In the opening hours part and in Contact.",
     "planner.endBy": "{time} = the time parties must end by, {hours} = the longest party (Packages & parties → Extras, rules & planner).",
     "price.ask": "Also shown everywhere while \"Hide all prices\" is on.",
+    "reviews.shotsTitle": "Used when the heading in Reviews → Review screenshots is empty.",
+    "reviews.shotAlt": "Read out to blind visitors for a screenshot without a description. {n} = the number of the screenshot.",
   };
   // Short button and label texts: a limit keeps them on one line on a phone.
   const SHORT_TEXTS = { "header.book": 16, "hero.book": 16, "hero.details": 16, "hero.skip": 20, "lang.switchTo": 12, "filter.all": 16, "game.share": 16, "game.close": 16, "party.choose": 24, "party.poster": 24, "reviews.more": 24, "reviews.write": 24, "contact.whatsapp": 24, "contact.call": 24, "contact.instagram": 24, "visit.directions": 24 };

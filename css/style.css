@@ -2317,6 +2317,63 @@ html.fe-locked, html.fe-locked body { overflow: hidden; }
 .fe-empty > p { font-size: 1.0625rem; }
 .fe-more { display: flex; justify-content: center; margin-top: .5rem; }
 
+/* Screenshots of reviews: a row you can swipe. Every picture is shown whole (never cut off):
+   up to --shot-h high and --shot-w wide, keeping its shape (--r = width / height, set by app.js). */
+.fe-shots { --shot-h: 20rem; --shot-w: min(80vw, 34rem); margin-top: clamp(1.75rem, 5vw, 2.75rem); }
+@media (min-width: 760px) { .fe-shots { --shot-h: 24rem; } }
+.fe-shots__head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .9rem; }
+.fe-shots__title { margin: 0; font-family: var(--font-head); font-weight: 700; font-size: clamp(1.15rem, 1rem + .8vw, 1.5rem); line-height: 1.25; }
+.fe-shots__navs { display: none; flex: none; gap: .5rem; }
+.fe-shots.is-scrollable .fe-shots__navs { display: flex; }
+.fe-shots__nav {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 1px solid rgba(255,255,255,.3);
+  border-radius: 50%;
+  background: rgba(7,6,13,.65);
+  color: #fff;
+}
+.fe-shots__nav[aria-disabled="true"] { opacity: .35; cursor: default; }
+@media (hover: hover) { .fe-shots__nav:not([aria-disabled="true"]):hover { border-color: var(--fe-cyan); box-shadow: var(--glow-cyan); } }
+.fe-shots__track {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0;
+  padding: .5rem .5rem 1rem;   /* room for the keyboard focus ring */
+  list-style: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: .5rem;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.25) transparent;
+}
+.fe-shots__item {
+  --hh: min(var(--shot-h), calc(var(--shot-w) / var(--r, .5)));
+  flex: none;
+  scroll-snap-align: start;
+}
+.fe-shots__btn {
+  display: block;
+  width: calc(var(--hh) * var(--r, .5));
+  height: var(--hh);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #000;
+  cursor: zoom-in;
+}
+.fe-shots__btn img { display: block; width: 100%; height: 100%; object-fit: contain; }
+@media (hover: hover) { .fe-shots__btn:hover { border-color: rgba(0,189,255,.6); box-shadow: var(--glow-cyan); } }
+@media (prefers-reduced-motion: no-preference) { .fe-shots__track { scroll-behavior: smooth; } }
+
 .fe-rform { display: grid; gap: 1.25rem; padding: 1.5rem clamp(1.25rem, 4vw, 2rem) calc(2rem + env(safe-area-inset-bottom)); }
 .fe-rform__title { padding-inline-end: 3rem; font-weight: 800; font-size: clamp(1.6rem, 5vw, 2.1rem); text-shadow: 0 0 .3em rgba(216,11,216,.75); }
 .fe-rate__stars { display: flex; gap: .2rem; }
