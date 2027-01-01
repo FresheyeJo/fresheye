@@ -216,7 +216,7 @@ Only do step 4 once. If you click it again later, the admin page asks you first,
 
 > **Tip:** On your iPhone, open the admin page in Safari, then tap **Share → Add to Home Screen**. You now have a Fresheye Admin icon.
 
-The admin page has five tabs: **Games**, **Packages & parties**, **Reviews**, **Opening hours** and **Site & texts** (on a phone they're called Games, Parties, Reviews, Hours and Site). Some tabs have buttons at the top to switch between their parts, for example **Packages** and **Extras, rules & planner**.
+The admin page has five tabs: **Games**, **Packages & parties**, **Reviews**, **Opening hours** and **Site & texts** (on a phone they're called Games, Parties, Reviews, Hours and Site). Some tabs have buttons at the top to switch between their parts, for example **All games** and **Scroll hero**.
 
 **Saving.** Forms have their own Save button at the bottom: **Save game**, **Save package**, **Save review**, or **Save changes**. For something new it says **Add this game**, **Add this package** or **Add this review**. The Save button stays at the bottom of the screen while you scroll. After you save, the website shows the change straight away (refresh the website to see it).
 
@@ -237,7 +237,7 @@ The admin page has five tabs: **Games**, **Packages & parties**, **Reviews**, **
 
 - **Add:** in a game or package, press **+ Add photos or videos**. You can pick one file or many. On a computer you can also drop files onto that box. When the uploads finish, a message says how many worked.
 - **Change the order:** drag the dotted handle on a photo to a new place (this works with your finger too), or use the **◀ ▶** buttons.
-- **The first photo is the card photo.** It's the picture on the game's tile on the first screen, and the first photo on the FE Box. To make another photo the card photo, press **Make card photo** under it.
+- **The first photo is the card photo.** For a game, it's the picture in the scroll hero (unless you pick another one there) and the first photo in the game window. To make another photo the card photo, press **Make card photo** under it.
 - **Remove:** press **✕** on the photo. If that was a mistake, press **Undo** in the message that appears.
 - **Replace a photo:** add the new one, move it to where you want it, then remove the old one.
 - **Videos** get a cover picture taken from the video by itself. To use a different picture, press **Change cover** under the video.
@@ -245,7 +245,7 @@ The admin page has five tabs: **Games**, **Packages & parties**, **Reviews**, **
 
 | Tip | Details |
 |---|---|
-| Photos are shrunk by themselves | The admin page makes them up to 1600 px, plus a smaller copy (up to 1280 px) that phones and the game tiles use, so you can upload straight from your phone. |
+| Photos are shrunk by themselves | The admin page makes them up to 1600 px, plus a smaller copy (up to 1280 px) that phones use, so you can upload straight from your phone. |
 | Location data is removed | The GPS location and camera details are taken out of every photo before it's uploaded. |
 | iPhone videos: use "Most Compatible" | On your iPhone, go to **Settings → Camera → Formats** and choose **Most Compatible** (H.264) before filming. The default "High Efficiency" (HEVC) format doesn't play on every phone, so the admin page refuses it. |
 | Videos: MP4, up to 60 MB | Keep clips short. 10 to 30 seconds is plenty. |
@@ -270,19 +270,21 @@ The admin page has five tabs: **Games**, **Packages & parties**, **Reviews**, **
   - **No price ("Ask us")**
 
   If you leave a price empty, the website shows "Ask us". The **price note** is for short extras such as "per person".
-- **Hide a game:** press **Hide** in the list (saved straight away). Or switch off **Show this game on the website** in the editor and save. It disappears from the website, but nothing is lost. Press **Show** to bring it back.
+- **Hide a game:** press **Hide** in the list (saved straight away). Or switch off **Show this game on the website** in the editor and save. It disappears from the website (the scroll hero skips it), but nothing is lost. Press **Show** to bring it back.
 - **Delete a game:** **Delete** in the list, or **Delete this game** in the editor. This removes the game **and the photos and videos you uploaded for it, for good**. If you're not sure, hide it instead.
-- **Change the order of games:** drag the dotted handle, or use the **↑ ↓** buttons. The new order is saved straight away. It's the order of the tiles on the first screen (the first game is shown first).
-- **Labels:** **New**, **Most popular**, **Temporarily closed**, **Coming soon**. Tick the ones you want. They show on the game's tile and details. **Temporarily closed** and **Coming soon** also take away the game's Book button and show a short note instead.
+- **Order on the website:** the games are shown in the scroll hero, in the order set under **Scroll hero** (see below). The order of this list is only used for new games, which are added at the end of the scroll hero.
+- **Labels:** **New**, **Most popular**, **Temporarily closed**, **Coming soon**. Tick the ones you want. They show in the game window. **Temporarily closed** and **Coming soon** also show in the scroll hero, take away the game's Book button and show a short note instead.
 
-### The first screen: "Choose your game"
+### Scroll hero (Games tab → Scroll hero)
 
-Every game is shown once, on the first screen of the website. You don't set anything up for it: it's made from your games.
+The scroll hero is the big moving part at the top of the website, and it's where visitors see your games (there's no separate games list further down). Scrolling switches from one game to the next. Every game that isn't hidden is one "level"; new games are added at the end by themselves. Its settings are in the **Games** tab: press **Scroll hero** at the top of that tab.
 
-- **The tiles** along the bottom (on a phone: under the title) are your games, in the order of your games list. Visitors can filter them by type (VR, Laser Tag, …).
-- **The FE Box** is the big 3D box. It shows the chosen game's photos: it turns to the next photo with the arrows, or when someone swipes it. Pressing the box opens the game window with all photos.
-- **Next to the box** are the game's name, short line, description, prices and the **Book on WhatsApp** button.
-- **The big title** is the tagline (**Site & texts → Name & logo**). The line under it is the text "games.subtitle" in **All texts**.
+- **Order:** drag the levels, or use **↑ ↓**. To take a game off the website, hide it (Games → **Hide**). There's room for 19 games.
+- **Details:** each level has a **Details** button that opens the game window with all its photos, the description and the prices.
+- **Picture:** press **Change picture** on a level to pick another of that game's photos, or to upload one. If you don't pick one, the game's card photo is used.
+- **Last level, Birthday parties:** its title, text, button (keep it short: up to 20 letters) and picture.
+- Then press **Save changes** under the box.
+- You can also pick a game's picture inside the game's editor (**Picture in the scroll hero**), then **Save game**.
 
 ### Packages & parties
 
@@ -321,15 +323,14 @@ Every game is shown once, on the first screen of the website. You don't set anyt
 
 ### Review screenshots (Reviews tab → Review screenshots)
 
-Got a nice review on Google, Instagram or WhatsApp? Take a screenshot on your phone and put it on the website. The screenshots show in a row under the reviews. Visitors can swipe through them and tap one to see it big.
+Got a nice review on Google, Instagram or WhatsApp? Take a screenshot on your phone and put it on the website. Each screenshot shows as a review of its own, mixed in with the written reviews. Visitors tap one to see it big.
 
 - Press **+ Add screenshots** and pick one or several pictures. They're made smaller by themselves, and the whole picture is kept (nothing is cut off).
 - Change the order by dragging the dotted handle, or with **↑ ↓**. **✕** removes a screenshot (**Undo** in the message puts it back).
 - **Short description (optional):** a few words such as "Google review from Sara". Blind visitors hear it read out.
-- **Heading above the screenshots (optional):** leave it empty to use "Screenshots from our visitors".
 - Then press **Save changes**. Removed screenshots are deleted for good once you save.
 - **Before uploading:** cover or crop out phone numbers, and only use reviews that people posted publicly or said you may share.
-- The row only shows when there's at least one screenshot, and it hides with the rest of the reviews when **Show reviews on the website** is off.
+- Screenshots hide with the rest of the reviews when **Show reviews on the website** is off.
 
 ### Opening hours
 
@@ -350,11 +351,11 @@ The buttons at the top of this tab open each part. Each part has its own **Save 
 - **Name & logo:** the short name, full name, tagline and other taglines (**Use this as the main tagline**), and the pictures: the logo, the icon, the browser tab icon and the link preview picture. The link preview picture is what people see when your link is shared on WhatsApp. It works best at 1200 × 630 px.
 - **Google & sharing:** the page title and description. Google and link previews use the English ones; the Arabic ones show in the browser tab when a visitor switches to Arabic.
 - **Announcement bar:** a strip at the very top of the website. Switch it on or off, write the text in English and Arabic, and choose where a tap goes (nowhere, a part of the website, or another web address). For example: "Ramadan hours: 8 PM to 2 AM".
-- **Trust bar:** the row of short promises under the first screen (Safe for kids · Free parking · …), each with an icon.
+- **Trust bar:** the row of short promises under the scroll hero (Safe for kids · Free parking · …), each with an icon.
 - **FAQ:** add, remove and reorder questions and answers. Answers can use **{time}** and **{hours}** too, like the party rules.
 - **How to book:** add, remove and reorder the steps.
 - **Prices:** **Hide all prices on the website** (saved straight away). Prices disappear from games, packages and extras, the party planner shows no total, and visitors see "Ask us". It can't hide prices you typed into other texts yourself (FAQ answers, party rules, the announcement bar) or prices printed on the party poster. A note reminds you about the poster while prices are hidden.
-- **All texts:** every small text on the website, such as section titles and buttons, in English and Arabic. Use the search box (it also finds where a text is used, for example "FE Box"). Short button texts have a letter limit so they fit on a phone. Words in curly brackets, like {n}, are filled in automatically: keep them. **Reset to starting text** puts one text back.
+- **All texts:** every small text on the website, such as section titles and buttons, in English and Arabic. Use the search box (it also finds where a text is used, for example "scroll hero"). Short button texts have a letter limit so they fit on a phone. Words in curly brackets, like {n}, are filled in automatically: keep them. **Reset to starting text** puts one text back.
 - **Backup:** see below.
 
 ### Backup (Site & texts → Backup)
@@ -538,13 +539,13 @@ The rules all the code follows are in `CONTRACTS.md`: plain HTML, CSS and JS, no
 |---|---|
 | `index.html` | The public page. Everything on it is built from data by `js/app.js`. Opening it by double-click works too: it then uses `data/*.js`. |
 | `404.html` | "Page not found" page (static, absolute paths, no inline scripts). |
-| `css/style.css` | Public-site styles, including the first screen ("9. GAMES SCREEN": tiles, FE Box, game details). |
-| `js/app.js` | Public-site code: rendering, the games screen ("6. GAMES SCREEN"), game popup, party planner, hours, reviews. |
+| `css/style.css` | Public-site styles, including the scroll hero (section 9). |
+| `js/app.js` | Public-site code: rendering, the scroll hero (section 7, where all games are shown), game popup, party planner, hours, reviews. |
 | `admin/index.html`, `admin/admin.js`, `admin/admin.css` | The admin page (strict CSP: no inline styles or scripts). |
-| `data/config.js` | Starting settings: brand, contact, texts (EN + AR), trust bar, party, hours, FAQ, steps, features. |
+| `data/config.js` | Starting settings: brand, contact, texts (EN + AR), trust bar, hero, party, hours, FAQ, steps, features. |
 | `data/games.js`, `data/packages.js`, `data/reviews.js` | Starting games, packages and reviews. "Copy my current website content" imports them into D1. |
 | `worker/index.js` | Worker entry: routing (public + admin API), same-origin checks, security headers. |
-| `worker/html.js` | Fills `index.html`: `<base>`, meta/Open Graph tags, `window.FRESHEYE_DATA`, script nonces, preload of the first game's first photo. |
+| `worker/html.js` | Fills `index.html`: `<base>`, meta/Open Graph tags, `window.FRESHEYE_DATA`, script nonces, hero preload. |
 | `worker/auth.js` | Verifies the Access JWT (RS256, team certs, `aud`, `iss`, `exp`) and `ADMIN_EMAILS`. Never throws. |
 | `worker/db.js` | D1 tables and `MIGRATIONS` (run automatically on first request). |
 | `worker/media.js` | Uploads to R2, file-type sniffing, serving `/media/*` with Range support. |
@@ -588,7 +589,7 @@ npx wrangler d1 execute fresheye-db --remote --command "SELECT id, position, vis
 {
   v: 1,
   source: "d1",              // "defaults" when the front end builds it from data/*.js
-  settings: { brand, contact, seo, announcement, texts, trust, hero, party, hours, faq, steps, features, reviewShots },  // hero: old, no longer shown
+  settings: { brand, contact, seo, announcement, texts, trust, hero, party, hours, faq, steps, features, reviewShots },
   games: [ /* visible only, in position order */ ],
   packages: [ /* visible only, in order */ ],
   reviews: [ /* visible only, newest first, max 60 */ ],

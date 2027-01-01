@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
-  <!-- Keep the viewport line near the top: the first game photo preload must come after it, or phones also download the big photo -->
+  <!-- Keep the viewport line near the top: the hero photo preload must come after it, or phones also download the big photo -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- FE:META:START -->
   <title>Fresheye Entertainment Center · Amman</title>
@@ -59,12 +59,9 @@
   </header>
 
   <main id="main" tabindex="-1">
-    <!-- Everything below is built from the data by js/app.js. The loaders show for a moment while it runs. -->
-    <!-- The first screen: every game in one place ("Choose your game") -->
-    <section class="fe-lobby" id="games" aria-labelledby="fe-lobby-title">
-      <div class="fe-wrap fe-lobby__wrap" data-fe="games"><div class="fe-loader" aria-hidden="true"><span class="fe-loader__box"><i></i><i></i></span></div></div>
-    </section>
+    <section id="hero" class="fe-hero" aria-roledescription="scroll showcase" aria-label="Game showcase"></section>
 
+    <!-- Everything below is built from the data by js/app.js. The loaders show for a moment while it runs. -->
     <section class="fe-trust" id="trust" aria-label="Why Fresheye"></section>
 
     <section class="fe-section fe-parties" id="parties" aria-labelledby="parties-title">

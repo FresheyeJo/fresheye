@@ -168,18 +168,26 @@ function metaHtml(m) {
 
 const isPhotoRef = (ref) => isSafeRef(ref) && !/\.mp4$/.test(ref);
 
-// The first picture the games screen shows for a game (same choice as firstPicture() in js/app.js):
-// the first photo, else the first video's cover picture.
-function firstPicture(g) {
+// The photo the scroll hero shows for a game (same choice as gameMedia() in js/app.js):
+// heroImage (or that video's cover picture), else the first photo, else the first video's cover.
+function heroPhoto(g) {
   const media = Array.isArray(g.media) ? g.media : [];
+  const asImage = (ref, pool) => {
+    if (!isPhotoRef(ref)) return null;
+    return pool.find((m) => m && m.type === "image" && m.src === ref) || { src: ref };
+  };
+  if (g.heroImage) {
+    const video = media.find((m) => m && m.type === "video" && m.src === g.heroImage);
+    const pick = video ? asImage(video.poster, []) : asImage(g.heroImage, media);
+    if (pick) return pick;
+  }
   const photo = media.find((m) => m && m.type === "image" && isPhotoRef(m.src));
   if (photo) return photo;
   const video = media.find((m) => m && m.type === "video" && isPhotoRef(m.poster));
   return video ? { src: video.poster } : null;
 }
 
-// How wide the FE Box's photo is on screen: must be exactly BOX_SIZES in js/app.js.
-const BOX_SIZES = "(min-width: 900px) 40vw, 84vw";
+const HERO_FIRST_SIZES = "(min-width: 760px) 34vw, 60vw";
 const isNum = (n) => typeof n === "number" && Number.isFinite(n);
 
 // The same srcset the page gives a photo (js/app.js FE.img): the small copy (long side 1280 px)
@@ -192,16 +200,23 @@ function srcsetFor(m) {
   return tw < w ? `/${m.thumb} ${tw}w, /${m.src} ${w}w` : `/${m.src} ${w}w`;
 }
 
-// The first game's first photo (the games screen starts with it), so the browser can start loading it
-// early. It must ask for exactly what the box's first <img> asks for (same srcset and sizes).
-function firstGamePreload(view) {
-  const g = (view.games || []).find((x) => x && x.visible !== false);
-  const m = g ? firstPicture(g) : null;
-  if (!m) return "";
-  const set = srcsetFor(m);
-  return set
-    ? `<link rel="preload" as="image" href="/${escapeHtml(m.src)}" imagesrcset="${escapeHtml(set)}" imagesizes="${BOX_SIZES}" fetchpriority="high">`
-    : `<link rel="preload" as="image" href="/${escapeHtml(m.src)}" fetchpriority="high">`;
+// The first photo of the scroll hero, so the browser can start loading it early.
+// It must ask for exactly what the hero's first <img> asks for (same srcset and sizes).
+function heroPreload(view) {
+  // Same order as the hero: its own list first, then every other game (the hero shows them all)
+  const heroIds = (view.settings && view.settings.hero && Array.isArray(view.settings.hero.games)) ? view.settings.hero.games : [];
+  const ids = heroIds.concat((view.games || []).map((g) => g && g.id));
+  for (const id of ids) {
+    const g = (view.games || []).find((x) => x.id === id);
+    if (!g || g.visible === false) continue;
+    const m = heroPhoto(g);
+    if (!m) return "";
+    const set = srcsetFor(m);
+    return set
+      ? `<link rel="preload" as="image" href="/${escapeHtml(m.src)}" imagesrcset="${escapeHtml(set)}" imagesizes="${HERO_FIRST_SIZES}" fetchpriority="high">`
+      : `<link rel="preload" as="image" href="/${escapeHtml(m.src)}" fetchpriority="high">`;
+  }
+  return "";
 }
 
 // Replaces what's between <!-- NAME:START --> and <!-- NAME:END --> (markers are kept).
@@ -233,7 +248,7 @@ function noJsContact(settings) {
   return lines.join("\n        ");
 }
 
-// Puts content right after the viewport line (falls back to right after <head>). The first game photo
+// Puts content right after the viewport line (falls back to right after <head>). The hero photo
 // preload must come after the viewport line, or phones think the screen is 980 px wide and
 // download the big photo too.
 function insertAfterHead(html, content) {
@@ -323,7 +338,7 @@ export async function renderPage(request, env, route) {
   if (data) {
     html = replaceBlock(html, "FE:DATA", `<script nonce="${nonce}">window.FRESHEYE_DATA = ${safeJson(data)};</script>`);
   }
-  const preload = firstGamePreload(view);
+  const preload = heroPreload(view);
   html = insertAfterHead(html, `<base href="/">${preload ? `\n  ${preload}` : ""}`);
 
   const turnstile = !!(data && data.reviewForm && data.reviewForm.enabled);

@@ -67,16 +67,15 @@
       "header.book": { en: "Book now", ar: "احجز هلّأ" },
       "announce.close": { en: "Close announcement", ar: "إغلاق الإعلان" },
 
-      "games.pick": { en: "Choose your game", ar: "اختار لعبتك" },
-      "games.types": { en: "Game types", ar: "أنواع الألعاب" },
+      "hero.kicker": { en: "Only at Fresheye", ar: "بس في فرش آي" },
+      "hero.scrollHint": { en: "Scroll to play", ar: "مرّر وابدأ اللعب" },
       "hero.level": { en: "Level {n} of {total}", ar: "المستوى {n} من {total}" },
+      "hero.jump": { en: "Go to level {n}: {name}", ar: "انتقل إلى المستوى {n}: {name}" },
+      "hero.book": { en: "Book", ar: "احجز" },
       "hero.details": { en: "Details", ar: "التفاصيل" },
-      "games.photos": { en: "See all {n} photos", ar: "شوف كل الصور ({n})" },
-      "games.subtitle": {
-        en: "Every game is custom-made and only at Fresheye. Pick one and press start.",
-        ar: "كل لعبة عنا مصمّمة خصيصًا، وما بتلاقيها إلا في فرش آي. اختار لعبتك وابدأ!"
-      },
-      "filter.all": { en: "All", ar: "الكل" },
+      "hero.skip": { en: "Skip intro", ar: "تخطّي المقدمة" },
+      "hero.finalKicker": { en: "Final level", ar: "المستوى الأخير" },
+
       "cat.vr": { en: "VR", ar: "ألعاب VR" },
       "cat.laser-tag": { en: "Laser Tag", ar: "ليزر تاغ" },
       "cat.interactive": { en: "Interactive", ar: "ألعاب تفاعلية" },
@@ -150,11 +149,12 @@
       "form.check": { en: "Please complete the quick check below.", ar: "يُرجى إكمال التحقق السريع أدناه." },
       "form.photoError": { en: "This photo couldn't be used. Please try another one.", ar: "تعذّر استخدام هذه الصورة. يُرجى تجربة صورة أخرى." },
       "form.offline": { en: "Reviews can only be sent from the live website.", ar: "يمكن إرسال التقييمات من الموقع المباشر فقط." },
+      "a11y.hero": { en: "Game showcase", ar: "عرض الألعاب" },
+      "a11y.heroRole": { en: "scroll showcase", ar: "عرض بالتمرير" },
       "a11y.slide": { en: "slide", ar: "شريحة" },
       "a11y.trust": { en: "Why Fresheye", ar: "لماذا فرش آي" },
       "a11y.mainNav": { en: "Main", ar: "القائمة الرئيسية" },
       "a11y.footerNav": { en: "Footer", ar: "روابط الموقع" },
-      "games.count": { en: "Games shown: {n}", ar: "الألعاب المعروضة: {n}" },
       "planner.dateRange": { en: "Please choose a date from today up to one year ahead.", ar: "يُرجى اختيار تاريخ بين اليوم وسنة من الآن." },
       "planner.noTimes": { en: "There are no party times on this day (parties must end by {time}). Please choose another date.", ar: "لا توجد أوقات متاحة للحفلات في هذا اليوم (يجب أن تنتهي الحفلة بحلول الساعة {time}). يُرجى اختيار تاريخ آخر." },
       "planner.noTimesShort": { en: "No party times", ar: "لا توجد أوقات متاحة" },
@@ -167,6 +167,7 @@
       "game.prices": { en: "Prices", ar: "الأسعار" },
       "game.noMedia": { en: "Photos coming soon", ar: "الصور قريبًا" },
       "party.poster.title": { en: "Birthday party poster", ar: "بوستر حفلات أعياد الميلاد" },
+      "hero.levels": { en: "Levels", ar: "المستويات" },
 
       "extra.perParty": { en: "per party", ar: "للحفلة" },
       "extra.perKid": { en: "per kid", ar: "للطفل" },
@@ -209,7 +210,6 @@
       "reviews.source.google": { en: "Google review", ar: "تقييم على جوجل" },
       "reviews.source.site": { en: "From our website", ar: "من موقعنا" },
       "reviews.source.instagram": { en: "From Instagram", ar: "من إنستغرام" },
-      "reviews.shotsTitle": { en: "Screenshots from our visitors", ar: "لقطات من تقييمات زوّارنا" },
       "reviews.shotAlt": { en: "Review screenshot {n}", ar: "لقطة تقييم {n}" },
 
       "form.title": { en: "Write a review", ar: "اكتب تقييمك" },
@@ -263,7 +263,7 @@
       }
     },
 
-    /* The row of short promises under the games screen */
+    /* The row of short promises under the scroll hero */
     trust: [
       { icon: "shield", text: { en: "Safe for kids", ar: "آمن للأطفال" } },
       { icon: "parking", text: { en: "Free parking", ar: "مواقف مجانية" } },
@@ -271,8 +271,7 @@
       { icon: "cake", text: { en: "Birthday parties", ar: "حفلات أعياد ميلاد" } }
     ],
 
-    /* No longer shown: the old scroll hero's games and last level (the games screen shows every game,
-       in the Games order). Kept so older saved content still loads. */
+    /* Scroll hero: which games appear, in this order, then the final "Birthday parties" level */
     hero: {
       games: ["vr-simulator", "vr-roller-coaster", "vr-plank", "vr-racing", "vr-ring",
               "hyper-game", "flash-game", "laser-tag", "arcade"],
@@ -467,7 +466,7 @@
     /* Switches */
     features: { hidePrices: false, reviewForm: true, showReviews: true },
 
-    /* Screenshots of reviews (Google, Instagram, WhatsApp…) shown under the review cards. Added from the admin page. */
+    /* Screenshots of reviews (Google, Instagram, WhatsApp…), shown as review cards among the written reviews. Added from the admin page. */
     /* Screenshots of reviews (owner's Review.png, last name blurred; parents agreed to show the children) */
     reviewShots: {
       "images": [

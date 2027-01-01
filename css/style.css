@@ -8,8 +8,8 @@
     5. The FE box motif and the loading sign      14. How to book, FAQ, contact, footer
     6. Header, menu and announcement bar          15. WhatsApp button and messages
     7. Trust bar                                  16. Page not found (404)
-    8. Filters, cards, badges                     17. Reduced motion
-    9. Games screen ("Choose your game")
+    8. Games                                      17. Reduced motion
+    9. Scroll hero (added from hero.part.css)
 =========================================================================== */
 
 /* ---------------------------------------------------------------------------
@@ -66,6 +66,7 @@
 
   /* Layers (higher = on top) */
   --z-header: 50;
+  --z-hero-hud: 40;
   --z-fab: 60;
   --z-modal: 100;
   --z-toast: 120;
@@ -132,7 +133,7 @@ section[tabindex="-1"]:focus { outline: none; }
 /* Arabic: slightly bigger letters, more line space, never stretched letter spacing */
 :lang(ar) body { font-size: 1.0625rem; line-height: 1.85; }
 :lang(ar) h1, :lang(ar) h2, :lang(ar) h3 { line-height: 1.35; letter-spacing: 0 !important; text-transform: none !important; }
-:lang(ar) .fe-badge, :lang(ar) .fe-label, :lang(ar) .fe-chip,
+:lang(ar) .fe-badge, :lang(ar) .fe-label,
 :lang(ar) .fe-pkg__inc, :lang(ar) .fe-pkg__price span, :lang(ar) .fe-art__note, :lang(ar) .fe-week__today { letter-spacing: 0 !important; text-transform: none !important; }
 /* Arabic letters look smaller at the same size: give the small labels a little more room */
 :lang(ar) .fe-badge, :lang(ar) .fe-week__today { font-size: .8125rem; }
@@ -316,44 +317,6 @@ section[tabindex="-1"]:focus { outline: none; }
   text-decoration: none;
 }
 @media (hover: hover) { .fe-link:hover { text-decoration: underline; text-underline-offset: 4px; } }
-
-/* Filter chips */
-.fe-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: .45rem;
-  flex: none;
-  min-height: var(--tap);
-  padding: .45rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: rgba(255,255,255,.03);
-  color: var(--text-dim);
-  font-family: var(--font-head);
-  font-weight: 700;
-  font-size: .9375rem;
-  white-space: nowrap;
-  transition: color .2s, box-shadow .25s, background-color .2s, border-color .2s;
-}
-.fe-chip .fe-ico { width: 1.1em; height: 1.1em; }
-.fe-chip__n {
-  min-width: 1.6em;
-  padding: 0 .4em;
-  border-radius: 999px;
-  background: rgba(255,255,255,.08);
-  font-size: .75rem;
-  line-height: 1.6;
-  text-align: center;
-}
-.fe-chip[aria-pressed="true"] {
-  color: #fff;
-  border-color: transparent;
-  background:
-    linear-gradient(var(--surface-2), var(--surface-2)) padding-box,
-    linear-gradient(90deg, var(--fe-cyan), var(--fe-magenta)) border-box;
-  box-shadow: 0 0 14px rgba(0,189,255,.3);
-}
-@media (hover: hover) { .fe-chip:hover { color: #fff; border-color: rgba(127,224,255,.5); } }
 
 /* Form fields */
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
@@ -725,21 +688,8 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 @media (min-width: 600px) { .fe-trust__text { font-size: 1rem; } }
 
 /* ---------------------------------------------------------------------------
-   8. GAME TYPE FILTERS, CARDS, BADGES AND THE DRAWN PLACEHOLDER
+   8. CARDS, BADGES AND THE DRAWN PLACEHOLDER
 --------------------------------------------------------------------------- */
-.fe-filters {
-  display: flex;
-  gap: .5rem;
-  margin: 0 calc(-1 * clamp(1rem, 4.5vw, 2rem)) clamp(1.5rem, 4vw, 2.25rem);
-  padding: .25rem clamp(1rem, 4.5vw, 2rem) .5rem;
-  overflow-x: auto;
-  scroll-padding-inline: clamp(1rem, 4.5vw, 2rem);
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-.fe-filters::-webkit-scrollbar { display: none; }
-@media (min-width: 700px) { .fe-filters { flex-wrap: wrap; justify-content: center; overflow: visible; margin-inline: 0; padding-inline: 0; } }
-
 .fe-grid {
   display: grid;
   gap: clamp(1rem, 2.5vw, 1.5rem);
@@ -789,9 +739,6 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
     transition: transform .12s linear, box-shadow .3s, border-color .3s;
   }
 }
-/* Little "deal the cards" animation when a filter is picked */
-.fe-rail.is-shuffle > .fe-tile:not([hidden]) { animation: fe-deal .45s var(--ease-out) both; }
-@keyframes fe-deal { from { opacity: 0; transform: translateY(14px) scale(.98); } }
 
 /* Drawn panel shown while a game has no photo yet */
 .fe-art {
@@ -858,293 +805,336 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 }
 
 /* ---------------------------------------------------------------------------
-   9. GAMES SCREEN ("Choose your game"): the first screen of the page
-   Phones: title, tiles, the FE Box, then the game's details.
-   Laptops and bigger (900px+): title and details on one side, the big box on the other,
-   and the row of tiles along the bottom, all on one screen.
+   9. SCROLL HERO
 --------------------------------------------------------------------------- */
-.fe-lobby {
-  --dir: 1;                       /* the box turns the other way in Arabic */
-  --rest: -16deg;                 /* at rest the box is turned a little, so you can see it's a box */
-  position: relative;
-  isolation: isolate;
-  overflow-x: clip;
-  scroll-margin-top: var(--header-h);
-  padding-block: clamp(1rem, 3vw, 1.75rem) clamp(1.5rem, 4vw, 2.5rem);
-}
-[dir="rtl"] .fe-lobby { --dir: -1; --rest: 16deg; }
-/* Background: dark glow, faint scan lines and a neon floor grid, like the logo's world */
-.fe-lobby::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  background:
-    radial-gradient(50% 45% at 72% 42%, rgba(0,189,255,.16), transparent 70%),
-    radial-gradient(60% 40% at 50% 100%, rgba(216,11,216,.22), transparent 72%),
-    repeating-linear-gradient(to bottom, rgba(255,255,255,.025) 0 1px, transparent 1px 3px),
-    linear-gradient(to bottom, var(--bg), var(--bg-2));
-}
-[dir="rtl"] .fe-lobby::before {
-  background:
-    radial-gradient(50% 45% at 28% 42%, rgba(0,189,255,.16), transparent 70%),
-    radial-gradient(60% 40% at 50% 100%, rgba(216,11,216,.22), transparent 72%),
-    repeating-linear-gradient(to bottom, rgba(255,255,255,.025) 0 1px, transparent 1px 3px),
-    linear-gradient(to bottom, var(--bg), var(--bg-2));
-}
-.fe-lobby::after {
-  content: "";
-  position: absolute;
-  inset-inline: -30%;
-  bottom: 0;
-  height: 46%;
-  z-index: -1;
-  pointer-events: none;
-  opacity: .32;
-  background-image:
-    linear-gradient(rgba(0,189,255,.7) 2px, transparent 2px),
-    linear-gradient(90deg, rgba(216,11,216,.6) 2px, transparent 2px);
-  background-size: 56px 56px;
-  background-position: 50% 0;
-  transform: perspective(300px) rotateX(70deg);
-  transform-origin: 50% 100%;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 45%);
-  mask-image: linear-gradient(to bottom, transparent, #000 45%);
-}
-.fe-lobby__wrap { max-width: 1440px; }
-.fe-lobby__wrap > .fe-loader { min-height: 70svh; }
-.fe-lobby__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "intro" "pick" "show" "info";
-  gap: clamp(.9rem, 2.5vw, 1.4rem);
-}
-
-/* Title */
-.fe-lobby__intro { grid-area: intro; min-width: 0; }
-.fe-lobby__title {
-  font-weight: 800;
-  font-size: clamp(1.6rem, 6.4vw, 3rem);
-  line-height: 1.05;
-  color: #fff;
-  text-shadow: 0 0 2px rgba(255,255,255,.7), 0 0 .3em rgba(216,11,216,.75), 0 0 .8em rgba(216,11,216,.35);
-}
-.fe-lobby__sub { margin-top: .45rem; max-width: 34rem; color: var(--text-dim); font-size: clamp(.9375rem, 2.6vw, 1.0625rem); line-height: 1.5; }
-
-/* Tiles: the level select */
-.fe-lobby__pick { grid-area: pick; min-width: 0; }
-.fe-lobby__pickhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .6rem; }
-.fe-lobby__picktitle {
-  display: inline-flex;
-  align-items: center;
-  gap: .55rem;
-  font-size: .8125rem;
-  font-weight: 800;
-  letter-spacing: .18em;
-  text-transform: uppercase;
-  color: var(--fe-cyan-text);
-}
-.fe-lobby__pickdot {
-  width: .6rem;
-  height: .6rem;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--fe-cyan) 50%, var(--fe-magenta) 50%);
-  box-shadow: 0 0 8px rgba(0,189,255,.8), 0 0 12px rgba(216,11,216,.6);
-  animation: fe-blink 1.6s steps(2, jump-none) infinite;
-}
-@keyframes fe-blink { 50% { opacity: .35; } }
-.fe-lobby__filters { margin: 0; padding-block: .1rem; flex: 1 1 auto; justify-content: flex-end; }
-.fe-lobby__filters .fe-chip { min-height: 38px; padding-block: .35rem; font-size: .875rem; }
-@media (max-width: 699px) {
-  .fe-lobby__pickhead { display: block; }
-  .fe-lobby__filters { margin: .5rem calc(-1 * clamp(1rem, 4.5vw, 2rem)) 0; justify-content: flex-start; }
-}
-.fe-rail__wrap { position: relative; }
-.fe-rail {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(128px, 1fr);
-  gap: .65rem;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  scroll-padding-inline: 4px;
-  padding: 6px 4px 10px;
-  margin-inline: -4px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(127,224,255,.35) transparent;
-}
-@media (max-width: 899px) {
-  .fe-rail { grid-auto-columns: 132px; margin-inline: calc(-1 * clamp(1rem, 4.5vw, 2rem)); padding-inline: clamp(1rem, 4.5vw, 2rem); scroll-padding-inline: clamp(1rem, 4.5vw, 2rem); scrollbar-width: none; }
-  .fe-rail::-webkit-scrollbar { display: none; }
-}
-.fe-tile {
+/* ---- Scroll hero "The FE Box" (start) ---- */
+/* ---------------------------------------------------------------------------
+   SCROLL HERO: "The FE Box"  (built by initHero in app.js)
+   A tall section with a stage that stays pinned while you scroll through it.
+   Everything here is inside .fe-hero, so it can't affect the rest of the page.
+--------------------------------------------------------------------------- */
+.fe-hero {
+  --fe-n: 10;                                /* number of levels (set by the script) */
+  --fe-top: var(--header-h);                 /* the stage sticks just under the header */
+  --fe-stage-h: calc(100vh - var(--fe-top));
+  --fe-step: 85vh;                           /* how far you scroll for one level */
+  /* side margins: the same as the page's content column (max 1200px wide), clear of a phone's notch */
+  --fe-gutter: max(clamp(1rem, 4.5vw, 2rem), calc((100vw - 1200px) / 2 + 2rem), env(safe-area-inset-left), env(safe-area-inset-right));
   position: relative;
   display: block;
-  min-width: 0;
-  aspect-ratio: 4 / 3;
-  padding: 0;
-  border: 0;
-  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+}
+@supports (height: 100svh) {
+  .fe-hero {
+    --fe-stage-h: calc(100svh - var(--fe-top));
+    --fe-step: 85svh;
+  }
+}
+.fe-hero.fe-hero--on,
+.js .fe-hero {
+  height: calc(var(--fe-stage-h) + (var(--fe-n) - 1) * var(--fe-step));
+}
+/* Before the script has built the hero, its room is already kept (so the page below doesn't jump),
+   with the same dark glow as the stage. If the hero can't start, the room is given back. */
+.js .fe-hero:empty {
+  background:
+    radial-gradient(60% 42% at 50% 40%, rgba(0, 189, 255, .13), transparent 70%) top / 100% var(--fe-stage-h) no-repeat,
+    var(--bg);
+}
+.js .fe-hero.fe-hero--failed { height: auto; }
+
+/* The pinned stage */
+.fe-hero__stage {
+  --fe-split: 0;
+  position: -webkit-sticky;
+  position: sticky;
+  top: var(--fe-top);
+  height: var(--fe-stage-h);
   overflow: hidden;
-  scroll-snap-align: start;
-  color: #fff;
-  text-align: start;
-  background: var(--surface);
-  cursor: pointer;
-  touch-action: manipulation;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.14);
-  transition: transform .25s var(--ease-out), box-shadow .25s, filter .25s;
-  filter: saturate(.75) brightness(.78);
-}
-.fe-tile[hidden] { display: none; }
-.fe-tile__pic { position: absolute; inset: 0; }
-.fe-tile__pic > img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s var(--ease-out); }
-.fe-tile__pic > .fe-art .fe-art__icon { width: 38%; }
-.fe-tile::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, rgba(7,6,13,.15) 30%, rgba(7,6,13,.88));
-  pointer-events: none;
-}
-.fe-tile__n {
-  position: absolute;
-  z-index: 1;
-  top: .4rem;
-  inset-inline-start: .5rem;
-  font-family: var(--font-head);
-  font-weight: 800;
-  font-size: .75rem;
-  letter-spacing: .1em;
-  color: var(--fe-cyan-text);
-  text-shadow: 0 0 6px rgba(0,0,0,.9);
-}
-.fe-tile__badge {
-  position: absolute;
-  z-index: 1;
-  top: .4rem;
-  inset-inline-end: .4rem;
-  padding: .05rem .45rem;
-  border-radius: 999px;
-  font-size: .6875rem;
-  font-weight: 700;
-  line-height: 1.5;
-  color: #fff;
-  background: rgba(7,6,13,.78);
-  box-shadow: inset 0 0 0 1px rgba(127,224,255,.6);
-}
-.fe-tile__badge--soon, .fe-tile__badge--closed { box-shadow: inset 0 0 0 1px rgba(255,226,154,.7); color: #FFE29A; }
-.fe-tile__name {
-  position: absolute;
-  z-index: 1;
-  inset-inline: .55rem;
-  bottom: .45rem;
-  font-family: var(--font-head);
-  font-weight: 800;
-  font-size: .875rem;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-  text-shadow: 0 1px 6px rgba(0,0,0,.9);
-}
-.fe-tile.is-off .fe-tile__pic { filter: grayscale(.8); }
-.fe-tile[aria-selected="true"] {
-  filter: none;
-  transform: translateY(-3px);
-  box-shadow: inset 0 0 0 2px transparent, 0 0 0 2px var(--fe-cyan), 0 0 16px rgba(0,189,255,.55), 0 0 26px rgba(216,11,216,.35);
-}
-/* The picked tile gets the logo's two-colour frame (cyan left, magenta right, in both languages) */
-.fe-tile[aria-selected="true"]::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
-  border-left: 3px solid var(--fe-cyan);
-  border-right: 3px solid var(--fe-magenta);
-  pointer-events: none;
-}
-.fe-tile[aria-selected="true"] .fe-tile__n { color: #fff; text-shadow: 0 0 8px var(--fe-cyan); }
-.fe-tile:focus-visible { outline: 3px solid var(--fe-cyan-text); outline-offset: 3px; }
-@media (hover: hover) and (pointer: fine) {
-  .fe-tile:hover { filter: none; }
-  .fe-tile:hover .fe-tile__pic > img { transform: scale(1.06); }
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "hud" "scene" "copy";
 }
 
-/* The FE Box */
-.fe-lobby__show {
-  grid-area: show;
-  position: relative;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: .4rem;
-  min-width: 0;
-  min-height: calc(var(--box-w, 300px) * 1.12 + 3rem);
+/* Background: dark glow, scanlines and a moving neon floor grid */
+.fe-hero__bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 42% at 50% 40%, rgba(0, 189, 255, .13), transparent 70%),
+    radial-gradient(70% 38% at 50% 100%, rgba(216, 11, 216, .24), transparent 72%),
+    linear-gradient(to bottom, var(--bg), var(--bg-2));
 }
-.fe-box {
+.fe-hero__bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, .03) 0 1px, transparent 1px 3px);
+}
+.fe-hero__floorwrap {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 44%;
+  overflow: hidden;
+  perspective: 320px;
+  perspective-origin: 50% 0%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%, rgba(0, 0, 0, .35) 80%);
+  mask-image: linear-gradient(to bottom, transparent, #000 30%, rgba(0, 0, 0, .35) 80%);
+}
+.fe-hero__floorwrap::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  z-index: 1;
+  background: linear-gradient(90deg, transparent, var(--fe-cyan) 30%, var(--fe-magenta) 70%, transparent);
+  box-shadow: 0 0 18px 2px rgba(216, 11, 216, .5);
+}
+.fe-hero__floor {
+  position: absolute;
+  inset-inline-start: -30%;
+  top: 0;
+  width: 160%;       /* big enough to fill the view when tilted, small enough to stay cheap to draw */
+  height: 170%;
+  opacity: .5;
+  transform-origin: 50% 0;
+  transform: rotateX(74deg);
+  background-image:
+    linear-gradient(rgba(0, 189, 255, .6) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(216, 11, 216, .5) 2px, transparent 2px);
+  background-size: 56px 56px;               /* same as FLOOR_CELL in the script */
+  background-position: 50% 0;
+}
+
+/* HUD: level counter, skip link and the progress bar */
+.fe-hero__hud {
+  grid-area: hud;
   position: relative;
-  display: grid;
-  place-items: center;
-  width: calc(var(--box-w, 300px) * 1.3);
-  height: calc(var(--box-w, 300px) * 1.12);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  cursor: zoom-in;
-  touch-action: pan-y;
-  perspective: calc(var(--box-w, 300px) * 3.2);
+  z-index: var(--z-hero-hud);
+  padding-block: var(--space-2) 0;
+  padding-inline: var(--fe-gutter);
+}
+.fe-hero__hudrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.fe-hero__count {
+  margin: 0;
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: .82rem;
+  line-height: 1;
+  letter-spacing: .2em;
+  color: var(--fe-cyan-text);
+  text-shadow: 0 0 10px rgba(0, 189, 255, .65);
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.fe-hero__skip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+  min-height: var(--tap);
+  padding-inline: var(--space-2);
+  margin-inline-end: calc(var(--space-2) * -1);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: .85rem;
+  color: var(--text-dim);
+  text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
-.fe-box:focus-visible { outline: none; }
-.fe-box:focus-visible .fe-box__face.is-front { outline: 3px solid var(--fe-cyan-text); outline-offset: 4px; }
-.fe-box__halo {
+@media (hover: hover) { .fe-hero__skip:hover { color: var(--text); } }
+/* An invisible 44px tall touch area, even where the link itself is drawn smaller */
+.fe-hero__skip::after {
+  content: "";
   position: absolute;
-  inset: 12% 8%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0,189,255,.32), rgba(216,11,216,.18) 55%, transparent);
-  filter: blur(8px);
-  pointer-events: none;
+  inset-inline: 0;
+  top: calc(50% - var(--tap) / 2);
+  bottom: calc(50% - var(--tap) / 2);
 }
-.fe-box__shadow {
-  position: absolute;
-  bottom: 0;
-  left: 20%;
-  right: 20%;
-  height: 9%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0,0,0,.75), transparent);
-  pointer-events: none;
+.fe-hero__skiparrow {
+  width: .5em;
+  height: .5em;
+  margin-block-start: -.25em;
+  /* a "down" arrow: physical sides on purpose, it points down in both languages */
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
 }
-.fe-box__tilt {
+.fe-hero__segs {
+  display: flex;
+  gap: 4px;
+}
+.fe-hero__seg {
   position: relative;
-  width: var(--box-w, 300px);
-  height: var(--box-w, 300px);
-  transform-style: preserve-3d;
-  transform: rotateX(var(--ty, 0deg)) rotateY(var(--tx, 0deg));
-  transition: transform .35s var(--ease-out);
+  flex: 1 1 0;
+  min-width: 0;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.fe-box__cube {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  transform: translateZ(calc(var(--box-w, 300px) / -2)) rotateY(calc(var(--turn, 0deg) + var(--rest)));
-  transition: transform .95s cubic-bezier(.72,0,.22,1);
-}
-.fe-box__face {
-  position: absolute;
-  inset: 0;
+.fe-hero__segbar {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 4px;
   overflow: hidden;
-  background: var(--surface);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  transform: rotateY(calc(var(--k) * 90deg * var(--dir))) translateZ(calc(var(--box-w, 300px) / 2));
+  border-radius: 2px;
+  background: rgba(255, 255, 255, .42);   /* easy to see against the dark stage (3:1) */
+  transition: height .2s var(--ease-out);
 }
-.fe-box__slot { position: absolute; inset: 0; }
-.fe-box__slot > img { width: 100%; height: 100%; object-fit: cover; }
-/* Neon edges: cyan on the left, magenta on the right, like the logo's box */
-.fe-box__face::after {
+/* An invisible touch area 44px tall (it reaches down over the empty top of the scene) */
+.fe-hero__seg::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  bottom: calc(100% - var(--tap));
+}
+@media (hover: hover) { .fe-hero__seg:hover .fe-hero__segbar { height: 6px; } }
+.fe-hero__seg:active .fe-hero__segbar { height: 6px; }
+.fe-hero__segfill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform: scaleX(0);
+  /* one long cyan → magenta gradient across all segments */
+  background: linear-gradient(90deg, var(--fe-cyan), var(--fe-magenta));
+  background-size: calc(var(--fe-n) * 100%) 100%;
+  background-position: calc(var(--fe-i) / max(1, var(--fe-n) - 1) * 100%) 0;
+}
+.fe-hero--rtl .fe-hero__segfill {
+  transform-origin: right center;
+  background-image: linear-gradient(270deg, var(--fe-cyan), var(--fe-magenta));
+  background-position: calc(100% - var(--fe-i) / max(1, var(--fe-n) - 1) * 100%) 0;
+}
+.fe-hero__seg[aria-current="step"] .fe-hero__segbar {
+  box-shadow: 0 0 10px rgba(0, 189, 255, .75);
+}
+
+/* Level 1 "title screen": the tagline */
+.fe-hero__intro {
+  grid-area: scene;
+  align-self: start;
+  z-index: 2;
+  padding-block: var(--space-3) 0;
+  padding-inline: var(--fe-gutter);
+  text-align: center;
+  pointer-events: none;
+}
+/* After level 1 the tagline (the page's main heading) is only faded out, never removed */
+.fe-hero__title {
+  margin: 0 auto;
+  max-width: 20ch;
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: clamp(1.45rem, 6.6vw, 2.2rem);
+  line-height: 1.08;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  text-shadow: 0 0 22px rgba(216, 11, 216, .55), 0 2px 0 rgba(0, 0, 0, .4);
+}
+
+/* The 3D scene */
+.fe-hero__scene {
+  grid-area: scene;
+  position: relative;
+  z-index: 1;
+  min-height: 0;
+}
+.fe-hero__rig {
+  position: absolute;
+  inset: 0;
+  perspective-origin: 50% 50%;
+  transform-origin: 50% 50%;
+}
+.fe-hero__box,
+.fe-hero__halo,
+.fe-hero__shadow {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+.fe-hero__box {
+  width: var(--fe-w, 240px);
+  height: var(--fe-h, 290px);
+  -webkit-transform-style: preserve-3d;
+  transform-style: preserve-3d;
+  cursor: pointer;
+}
+.fe-hero__halo {
+  width: calc(var(--fe-w, 240px) * 2.4);
+  height: calc(var(--fe-h, 290px) * 1.5);
+  opacity: .4;
+  pointer-events: none;
+  background:
+    radial-gradient(closest-side at 34% 50%, rgba(0, 189, 255, .45), transparent),
+    radial-gradient(closest-side at 66% 50%, rgba(216, 11, 216, .45), transparent);
+}
+.fe-hero__shadow {
+  width: calc(var(--fe-w, 240px) * 1.8);
+  height: calc(var(--fe-h, 290px) * .16);
+  transform: translateY(calc(var(--fe-h, 290px) * .6));
+  opacity: .65;
+  pointer-events: none;
+  background:
+    radial-gradient(closest-side, rgba(0, 0, 0, .8), transparent),
+    radial-gradient(closest-side at 32% 50%, rgba(0, 189, 255, .5), transparent),
+    radial-gradient(closest-side at 68% 50%, rgba(216, 11, 216, .5), transparent);
+}
+
+/* One side of the box */
+.fe-hero__face {
+  position: absolute;
+  inset: 0;
+  background: var(--surface);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.fe-hero__face.is-hid { visibility: hidden; }
+.fe-hero__slot,
+.fe-hero__art,
+.fe-hero__ph,
+.fe-hero__brand,
+.fe-hero__tint {
+  position: absolute;
+  inset: 0;
+}
+.fe-hero__img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* Neon frame. Physical left/right on purpose: like the logo, cyan is always on the
+   left and magenta on the right, in both languages. */
+.fe-hero__slot::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -1153,133 +1143,452 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   border-right: 3px solid var(--fe-magenta);
   background:
     linear-gradient(90deg, var(--fe-cyan), var(--fe-magenta)) top / 100% 2px no-repeat,
-    linear-gradient(90deg, var(--fe-cyan), var(--fe-magenta)) bottom / 100% 2px no-repeat;
-  box-shadow: inset 0 0 30px rgba(0,189,255,.18);
+    linear-gradient(90deg, var(--fe-cyan), var(--fe-magenta)) bottom / 100% 2px no-repeat,
+    linear-gradient(to bottom, transparent 55%, rgba(7, 6, 13, .55));
 }
-/* Sides that aren't facing you are darker */
-.fe-box__shade { position: absolute; inset: 0; background: rgba(7,6,13,.62); transition: opacity .6s; pointer-events: none; }
-.fe-box__face.is-front .fe-box__shade { opacity: 0; }
-@media (hover: hover) and (pointer: fine) { .fe-box:hover .fe-box__halo { background: radial-gradient(closest-side, rgba(0,189,255,.42), rgba(216,11,216,.26) 55%, transparent); } }
-/* Flat (reduce motion or no 3D): the sides lie on top of each other and cross-fade */
-.fe-lobby--flat .fe-box__cube, .fe-lobby--flat .fe-box__tilt { transform: none; }
-.fe-lobby--flat .fe-box__face { transform: none; opacity: 0; transition: opacity .35s; }
-.fe-lobby--flat .fe-box__face.is-front { opacity: 1; }
-.fe-lobby--flat .fe-box__shade { display: none; }
-
-/* Photo arrows under the box */
-.fe-photos { display: flex; align-items: center; gap: .6rem; }
-.fe-photos[hidden] { display: none; }
-.fe-photos__btn {
+/* No photo yet: a neon card with the game's name */
+.fe-hero__ph {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid rgba(127,224,255,.45);
-  border-radius: 50%;
-  color: var(--fe-cyan-text);
-  background: rgba(7,6,13,.6);
-  cursor: pointer;
-  touch-action: manipulation;
+  overflow: hidden;
+  padding: 12%;
+  text-align: center;
+  background:
+    radial-gradient(80% 55% at 20% 12%, rgba(0, 189, 255, .38), transparent 62%),
+    radial-gradient(80% 55% at 85% 92%, rgba(216, 11, 216, .45), transparent 62%),
+    linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px) 0 0 / 24px 24px,
+    var(--surface);
 }
-.fe-photos__btn .fe-ico { width: 18px; height: 18px; }
-@media (hover: hover) { .fe-photos__btn:hover { color: #fff; border-color: var(--fe-cyan); box-shadow: var(--glow-cyan); } }
-.fe-photos__count { min-width: 6.5rem; text-align: center; font-family: var(--font-head); font-weight: 700; font-size: .8125rem; letter-spacing: .08em; color: var(--text-dim); }
-
-/* Everything about the picked game */
-.fe-play { grid-area: info; min-width: 0; align-self: center; }
-.fe-play.is-swap > * { animation: fe-play-in .5s var(--ease-out) both; }
-.fe-play.is-swap > :nth-child(2) { animation-delay: .04s; }
-.fe-play.is-swap > :nth-child(3) { animation-delay: .08s; }
-.fe-play.is-swap > :nth-child(n+4) { animation-delay: .12s; }
-@keyframes fe-play-in { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 22px)); } }
-.fe-play.is-back > * { animation-name: fe-play-back; }
-@keyframes fe-play-back { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * -22px)); } }
-.fe-play__meta { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; font-size: .8125rem; }
-.fe-play__cat {
-  display: inline-flex;
-  align-items: center;
-  gap: .4rem;
+.fe-hero__phname {
   font-family: var(--font-head);
   font-weight: 800;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  color: var(--fe-cyan-text);
-}
-.fe-play__cat .fe-ico { width: 1.2em; height: 1.2em; }
-.fe-play__level { font-family: var(--font-head); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--fe-magenta-text); }
-.fe-play__name {
-  margin-top: .3rem;
-  font-weight: 800;
-  font-size: clamp(2.1rem, 8.5vw, 4.4rem);
-  line-height: .98;
+  font-size: calc(var(--fe-w, 240px) * .13);
+  line-height: 1.05;
   text-transform: uppercase;
   overflow-wrap: anywhere;
-  color: #fff;
-  text-shadow: 0 0 2px rgba(255,255,255,.8), 0 0 .25em rgba(0,189,255,.8), 0 0 .6em rgba(0,189,255,.4);
+  /* a very long name stops after 4 lines instead of spilling off the box side */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  color: var(--text);
+  text-shadow: 0 0 14px rgba(0, 189, 255, .8), 0 0 30px rgba(216, 11, 216, .6);
 }
-.fe-play__short { margin-top: .7rem; font-weight: 700; font-size: clamp(1.0625rem, 2.6vw, 1.25rem); line-height: 1.4; color: #fff; }
-.fe-play__desc { margin-top: .5rem; color: var(--text-dim); line-height: 1.6; max-width: 40rem; }
-.fe-play__desc p + p { margin-top: .4rem; }
-.fe-play__price { display: flex; align-items: baseline; gap: .6rem; margin-top: .9rem; }
-.fe-play__price strong {
+/* Sides with no level (before level 1 / after the last one) show the logo */
+.fe-hero__brand {
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(70% 50% at 50% 50%, rgba(216, 11, 216, .18), transparent 70%),
+    var(--bg-2);
+}
+.fe-hero__brand img {
+  width: 62%;
+  height: auto;
+  opacity: .9;
+}
+/* Coloured light on a side while it turns (opacity set by the script) */
+.fe-hero__tint {
+  opacity: 0;
+  pointer-events: none;
+}
+.fe-hero__tint::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 7%;
+}
+.fe-hero__tint.is-l {
+  background: linear-gradient(90deg, rgba(7, 6, 13, .85), rgba(7, 6, 13, .42) 60%, rgba(0, 189, 255, .22));
+  box-shadow: inset 0 0 0 2px var(--fe-cyan), inset 0 0 36px rgba(0, 189, 255, .5);
+}
+.fe-hero__tint.is-l::after {
+  right: 0;
+  background: var(--fe-cyan);
+  box-shadow: 0 0 14px 1px rgba(0, 189, 255, .85);
+}
+.fe-hero__tint.is-r {
+  background: linear-gradient(270deg, rgba(7, 6, 13, .85), rgba(7, 6, 13, .42) 60%, rgba(216, 11, 216, .22));
+  box-shadow: inset 0 0 0 2px var(--fe-magenta), inset 0 0 36px rgba(216, 11, 216, .5);
+}
+.fe-hero__tint.is-r::after {
+  left: 0;
+  background: var(--fe-magenta);
+  box-shadow: 0 0 14px 1px rgba(216, 11, 216, .85);
+}
+/* Hints for the browser, only while the hero is on screen */
+.fe-hero.is-live.fe-hero--3d .fe-hero__box,
+.fe-hero.is-live.fe-hero--3d .fe-hero__rig,
+.fe-hero.is-live.fe-hero--3d .fe-hero__floor { will-change: transform; }
+.fe-hero.is-live.fe-hero--3d .fe-hero__face:not(.is-hid) .fe-hero__tint { will-change: opacity; }
+
+/* The text layer */
+.fe-hero__copy {
+  grid-area: copy;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  padding-block: var(--space-2) max(var(--space-5), env(safe-area-inset-bottom));
+  padding-inline: var(--fe-gutter);
+}
+/* a soft dark backdrop so the text stays readable over the glowing floor */
+.fe-hero__copy::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: -3rem;
+  bottom: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, rgba(7, 6, 13, .72) 3rem, rgba(7, 6, 13, .88));
+}
+.fe-hero__level {
+  grid-area: 1 / 1;
+  align-self: end;
+  min-width: 0;
+  text-align: center;
+  visibility: hidden;
+}
+.fe-hero__level.is-on { visibility: visible; }
+.fe-hero__level:not(.is-active) { pointer-events: none; }
+.fe-hero__kicker {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: .74rem;
+  line-height: 1.2;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--fe-magenta-text);
+}
+/* "Temporarily closed" / "Coming soon" in place of the small line above the name */
+.fe-hero__chip {
+  display: inline-block;
+  margin: 0 0 var(--space-2);
+  padding: .1em .8em;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: rgba(7, 6, 13, .8);
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: .78rem;
+  line-height: 1.5;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.fe-hero__chip--soon { color: #FFE29A; }
+.fe-hero__chip--closed { color: #E4E1EE; border-style: dashed; }
+.fe-hero__name {
+  margin: 0;
   font-family: var(--font-head);
   font-weight: 800;
-  font-size: 1.75rem;
-  color: #fff;
-  text-shadow: 0 0 12px rgba(0,189,255,.6);
+  font-size: clamp(1.9rem, 8.4vw, 2.7rem);
+  line-height: 1;
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  text-shadow:
+    0 0 1px rgba(255, 255, 255, .7),
+    -.045em 0 .22em rgba(0, 189, 255, .6),
+    .045em 0 .22em rgba(216, 11, 216, .6);
 }
-.fe-play__price span { color: var(--text-dim); font-size: .9375rem; }
-.fe-play__prices { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; padding: 0; }
-.fe-play__prices li {
-  display: grid;
-  gap: .05rem;
-  min-width: 5.5rem;
-  padding: .45rem .8rem;
-  border-radius: 10px;
-  background: rgba(0,189,255,.07);
-  box-shadow: inset 0 0 0 1px rgba(127,224,255,.35);
-  line-height: 1.2;
+.fe-hero__line {
+  margin: var(--space-2) auto 0;
+  max-width: 36ch;
+  font-family: var(--font-body);
+  font-size: .98rem;
+  line-height: 1.45;
+  color: var(--text-dim);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
-.fe-play__prices span { font-size: .8125rem; color: var(--text-dim); }
-.fe-play__prices strong { font-family: var(--font-head); font-size: 1.125rem; color: #fff; }
-.fe-play__note { margin-top: .35rem; font-size: .875rem; color: var(--text-dim); }
-.fe-play__off { color: var(--fe-magenta-text); font-weight: 700; }
-.fe-play__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: 1.1rem; }
-.fe-btn--icon { width: var(--tap); padding: 0; }
-:lang(ar) .fe-play__cat, :lang(ar) .fe-play__level, :lang(ar) .fe-lobby__picktitle, :lang(ar) .fe-play__name, :lang(ar) .fe-tile__n { letter-spacing: 0; text-transform: none; }
-:lang(ar) .fe-play__name { line-height: 1.25; }
-:lang(ar) .fe-lobby__title { line-height: 1.35; }
+.fe-hero__price {
+  display: inline-block;
+  margin: var(--space-3) 0 0;
+  padding: .15em .85em;
+  border: 1px solid rgba(216, 11, 216, .75);
+  border-radius: 999px;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 1.02rem;
+  line-height: 1.5;
+  color: var(--text);
+  box-shadow: 0 0 12px rgba(216, 11, 216, .35), inset 0 0 10px rgba(216, 11, 216, .22);
+}
+.fe-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-block-start: var(--space-4);
+}
+.fe-hero__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  min-width: 8.5rem;
+  margin: 0;
+  padding-block: 0;
+  padding-inline: 1.4em;
+  border: 0;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1;
+  letter-spacing: .03em;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.fe-hero__btn--book {
+  color: var(--bg);
+  /* ends on the lighter magenta, so the dark text stays readable across the whole button */
+  background: linear-gradient(90deg, var(--fe-cyan), var(--fe-magenta-text));
+  box-shadow: var(--glow-magenta);
+}
+.fe-hero--rtl .fe-hero__btn--book { background: linear-gradient(270deg, var(--fe-cyan), var(--fe-magenta-text)); }
+.fe-hero__btn--ghost {
+  color: var(--text);
+  background: rgba(255, 255, 255, .06);
+  box-shadow: inset 0 0 0 1.5px rgba(0, 189, 255, .7);
+}
+@media (hover: hover) {
+  .fe-hero__btn--ghost:hover { background: rgba(0, 189, 255, .14); }
+  .fe-hero__btn--book:hover { box-shadow: var(--glow-magenta), var(--glow-cyan); }
+}
+/* Pressed look on touch screens */
+.fe-hero__btn:active { transform: scale(.96); }
+.fe-hero__btn--ghost:active { background: rgba(0, 189, 255, .14); }
+.fe-hero__btn:focus-visible,
+.fe-hero__seg:focus-visible,
+.fe-hero__skip:focus-visible {
+  outline: 3px solid var(--fe-cyan-text);
+  outline-offset: 3px;
+}
 
-/* Laptops and bigger: everything on one screen, with the tiles along the bottom */
-@media (min-width: 900px) {
-  .fe-lobby { padding-block: clamp(1.25rem, 3vh, 2.25rem) clamp(1rem, 2.5vh, 1.75rem); }
-  .fe-lobby__grid {
+/* "Scroll to play" hint on level 1 */
+.fe-hero__hint {
+  grid-area: scene;
+  align-self: end;
+  justify-self: center;
+  z-index: 2;
+  margin: 0 0 var(--space-1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: .7rem;
+  line-height: 1;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  pointer-events: none;
+}
+.fe-hero__hint.is-off { visibility: hidden; }
+.fe-hero__hintarrow {
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--fe-cyan-text);   /* down arrow, same in both languages */
+  border-bottom: 2px solid var(--fe-cyan-text);
+  transform: rotate(45deg);
+  animation: fe-hero-bob 1.6s ease-in-out infinite;
+}
+
+/* Text only for screen readers */
+.fe-hero__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Arabic: letter spacing breaks joined letters */
+.fe-hero--rtl .fe-hero__count,
+.fe-hero--rtl .fe-hero__kicker,
+.fe-hero--rtl .fe-hero__chip,
+.fe-hero--rtl .fe-hero__hint,
+.fe-hero--rtl .fe-hero__btn { letter-spacing: 0; }
+/* Arabic letters need more room above and below */
+.fe-hero--rtl .fe-hero__name { line-height: 1.3; }
+.fe-hero--rtl .fe-hero__title { line-height: 1.35; }
+.fe-hero--rtl .fe-hero__kicker { margin-block-end: 0; }
+
+/* Wide screens (and phones on their side): text beside the box */
+@media (min-width: 760px) and (min-aspect-ratio: 1/1), (min-width: 560px) and (orientation: landscape) and (max-height: 560px) {
+  .fe-hero__stage {
+    --fe-split: 1;
     grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    grid-template-rows: auto 1fr auto;
-    grid-template-areas: "intro show" "info show" "pick pick";
-    column-gap: clamp(1.5rem, 3vw, 3rem);
-    min-height: calc(100svh - var(--header-h) - var(--announce-h) - clamp(2.25rem, 5.5vh, 4rem));
+    grid-template-rows: auto minmax(0, 1fr) auto auto minmax(0, 1fr);
+    grid-template-areas: "hud hud" ". scene" "intro scene" "copy scene" ". scene";
   }
-  .fe-lobby__title { font-size: clamp(1.9rem, 2.9vw, 2.75rem); }
-  .fe-play { align-self: center; padding-block: .5rem; }
-  .fe-lobby__pick { align-self: end; margin-top: .5rem; }
-  .fe-lobby__show { align-self: stretch; }
+  /* the box may use the room up to the screen edge (bigger on laptops); the texts stay in the page column */
+  .fe-hero__scene { margin-inline-end: clamp(1rem, 3vw, 3.5rem); }
+  .fe-hero__intro {
+    grid-area: intro;
+    align-self: end;
+    padding-block: 0 var(--space-4);
+    padding-inline: var(--fe-gutter) var(--space-4);
+    text-align: start;
+  }
+  .fe-hero__title {
+    margin: 0;
+    max-width: 16ch;
+    font-size: clamp(1.5rem, 2.6vw, 2.5rem);
+  }
+  .fe-hero__title::after {
+    content: "";
+    display: block;
+    width: 4.5rem;
+    height: 3px;
+    margin-block-start: var(--space-4);
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--fe-cyan), var(--fe-magenta));
+    box-shadow: var(--glow-magenta);
+  }
+  .fe-hero__copy {
+    align-self: start;
+    padding-block: var(--space-2) var(--space-5);
+    padding-inline: var(--fe-gutter) var(--space-4);
+  }
+  .fe-hero__copy::before {
+    inset: -25% -10% -25% -20%;
+    background: radial-gradient(closest-side, rgba(7, 6, 13, .8), rgba(7, 6, 13, 0));
+  }
+  .fe-hero__level {
+    align-self: start;
+    text-align: start;
+  }
+  .fe-hero__name { font-size: clamp(2.2rem, 4.6vw, 4.6rem); }
+  .fe-hero__line {
+    margin-inline: 0;
+    font-size: 1.08rem;
+    -webkit-line-clamp: 3;
+  }
+  .fe-hero__actions { justify-content: flex-start; }
+  .fe-hero__kicker { font-size: .8rem; }
 }
-/* Shorter laptop screens: keep the tiles on screen (the game window has the full text) */
-@media (min-width: 900px) and (max-height: 860px) {
-  .fe-play__desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-  .fe-lobby__title { font-size: clamp(1.75rem, 2.5vw, 2.4rem); }
-  .fe-play__name { font-size: clamp(2.2rem, 4.5vw, 3.6rem); }
+/* Big screens and phones on their side: counter, bar and skip link on one line */
+@media (min-width: 1100px) and (min-aspect-ratio: 1/1), (orientation: landscape) and (max-height: 560px) {
+  .fe-hero__hud {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-6);
+    padding-block-start: var(--space-3);
+  }
+  .fe-hero__hudrow { display: contents; }
+  .fe-hero__count { grid-column: 1; grid-row: 1; }
+  .fe-hero__segs { grid-column: 2; grid-row: 1; }
+  .fe-hero__skip { grid-column: 3; grid-row: 1; margin-inline-end: 0; }
 }
-@media (min-width: 900px) and (max-height: 760px) {
-  .fe-lobby__sub, .fe-play__desc { display: none; }
-  .fe-lobby__title { font-size: clamp(1.6rem, 2.4vw, 2.2rem); }
-  .fe-play__name { font-size: clamp(2rem, 4.2vw, 3.4rem); }
-  .fe-play__actions { margin-top: .8rem; }
+
+/* Small phones (iPhone SE and similar): a more compact layout so the box stays big */
+@media (max-width: 480px) and (max-height: 720px) {
+  .fe-hero__hud { padding-block-start: 0; }
+  .fe-hero__seg { height: 24px; }
+  .fe-hero__skip { min-height: 38px; }
+  .fe-hero__intro { padding-block-start: var(--space-1); }
+  .fe-hero__title { font-size: 1.25rem; }
+  .fe-hero__hint { gap: 2px; font-size: .62rem; }
+  .fe-hero__name { font-size: 1.75rem; }
+  .fe-hero__line { margin-block-start: var(--space-1); font-size: .9rem; line-height: 1.4; }
+  .fe-hero__price { margin-block-start: var(--space-2); font-size: .92rem; }
+  .fe-hero__actions { margin-block-start: var(--space-3); }
+  .fe-hero__copy { padding-block-start: 0; }
+}
+
+/* Short screens: tighter spacing */
+@media (max-height: 640px) {
+  .fe-hero__name { font-size: clamp(1.6rem, 7vw, 2.2rem); }
+  .fe-hero__title { font-size: clamp(1.25rem, 5.6vw, 1.7rem); }
+  .fe-hero__line { -webkit-line-clamp: 2; font-size: .92rem; }
+  .fe-hero__price { margin-block-start: var(--space-2); font-size: .95rem; }
+  .fe-hero__actions { margin-block-start: var(--space-3); }
+}
+@media (max-height: 460px) {
+  .fe-hero__kicker,
+  .fe-hero__hint,
+  .fe-hero__title::after { display: none; }
+  .fe-hero__hud { padding-block-start: 0; }
+  .fe-hero__seg { height: 26px; }
+  .fe-hero__skip { min-height: 36px; }
+  .fe-hero__intro { padding-block-end: var(--space-2); }
+  .fe-hero__title { font-size: 1.2rem; }
+  .fe-hero__name { font-size: 1.6rem; }
+  .fe-hero__line { -webkit-line-clamp: 1; margin-block-start: var(--space-1); }
+  .fe-hero__price { margin-block-start: var(--space-2); }
+  .fe-hero__actions { margin-block-start: var(--space-2); }
+  .fe-hero__btn { min-width: 6.5rem; padding-inline: 1.1em; }
+  .fe-hero__copy { padding-block-end: max(var(--space-3), env(safe-area-inset-bottom)); }
+}
+
+/* Very short screens (e.g. 320 x 256 when zoomed in a lot): no room for the tagline above the box.
+   It stays in the page for screen readers. */
+@media (max-height: 340px) {
+  .fe-hero__intro {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Small animations: the box arrives, the counter flickers once, the hint bobs */
+.fe-hero--3d.fe-hero--ready .fe-hero__scene { animation: fe-hero-in .9s var(--ease-out) both; }
+.fe-hero--3d.fe-hero--ready .fe-hero__count { animation: fe-hero-flicker 1.2s linear .35s 1 both; }
+@keyframes fe-hero-in {
+  from { opacity: 0; transform: translateY(18px) scale(.94); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fe-hero-flicker {
+  0%, 9%, 13%, 22%, 100% { opacity: 1; }
+  7%, 11%, 18% { opacity: .25; }
+}
+@keyframes fe-hero-bob {
+  0%, 100% { transform: translateY(0) rotate(45deg); }
+  50% { transform: translateY(5px) rotate(45deg); }
+}
+
+/* Reduced motion and browsers without 3D: no turning, only cross-fades */
+.fe-hero--flat .fe-hero__face { transform: none; }
+.fe-hero--flat .fe-hero__tint { display: none; }
+.fe-hero--flat .fe-hero__halo { opacity: .5; }
+.fe-hero--flat .fe-hero__seg:hover .fe-hero__segbar,
+.fe-hero--flat .fe-hero__seg:active .fe-hero__segbar { height: 4px; }
+.fe-hero--flat *,
+.fe-hero--flat *::before,
+.fe-hero--flat *::after {
+  animation: none !important;
+  transition: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  .fe-lobby *, .fe-lobby *::before, .fe-lobby *::after { animation: none !important; transition: none !important; }
+  .fe-hero *,
+  .fe-hero *::before,
+  .fe-hero *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
+/* ---- Scroll hero (end) ---- */
 
 /* ---------------------------------------------------------------------------
    10. POPUPS, GALLERY AND FULL-SCREEN PHOTOS
@@ -1863,62 +2172,47 @@ html.fe-locked, html.fe-locked body { overflow: hidden; }
 .fe-empty > p { font-size: 1.0625rem; }
 .fe-more { display: flex; justify-content: center; margin-top: .5rem; }
 
-/* Screenshots of reviews: a row you can swipe. Every picture is shown whole (never cut off):
-   up to --shot-h high and --shot-w wide, keeping its shape (--r = width / height, set by app.js). */
-.fe-shots { --shot-h: 20rem; --shot-w: min(80vw, 34rem); margin-top: clamp(1.75rem, 5vw, 2.75rem); }
-@media (min-width: 760px) { .fe-shots { --shot-h: 24rem; } }
-.fe-shots__head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .9rem; }
-.fe-shots__title { margin: 0; font-family: var(--font-head); font-weight: 700; font-size: clamp(1.15rem, 1rem + .8vw, 1.5rem); line-height: 1.25; }
-.fe-shots__navs { display: none; flex: none; gap: .5rem; }
-.fe-shots.is-scrollable .fe-shots__navs { display: flex; }
-.fe-shots__nav {
-  display: grid;
-  place-items: center;
-  width: var(--tap);
-  height: var(--tap);
-  padding: 0;
-  border: 1px solid rgba(255,255,255,.3);
-  border-radius: 50%;
-  background: rgba(7,6,13,.65);
-  color: #fff;
-}
-.fe-shots__nav[aria-disabled="true"] { opacity: .35; cursor: default; }
-@media (hover: hover) { .fe-shots__nav:not([aria-disabled="true"]):hover { border-color: var(--fe-cyan); box-shadow: var(--glow-cyan); } }
-.fe-shots__track {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin: 0;
-  padding: .5rem .5rem 1rem;   /* room for the keyboard focus ring */
-  list-style: none;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: .5rem;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255,255,255,.25) transparent;
-}
-.fe-shots__item {
-  --hh: min(var(--shot-h), calc(var(--shot-w) / var(--r, .5)));
-  flex: none;
-  scroll-snap-align: start;
-}
-.fe-shots__btn {
+/* A screenshot of a review, shown as a review card of its own. Very tall screenshots are cut at
+   the bottom here (with a soft fade); pressing the card shows the whole picture. */
+.fe-review--shot { padding: .45rem; }
+.fe-review__shot {
+  position: relative;
   display: block;
-  width: calc(var(--hh) * var(--r, .5));
-  height: var(--hh);
+  width: 100%;
+  max-height: 30rem;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border: 0;
+  border-radius: calc(var(--radius) - 6px);
   background: #000;
   cursor: zoom-in;
 }
-.fe-shots__btn img { display: block; width: 100%; height: 100%; object-fit: contain; }
-@media (hover: hover) { .fe-shots__btn:hover { border-color: rgba(0,189,255,.6); box-shadow: var(--glow-cyan); } }
-@media (prefers-reduced-motion: no-preference) { .fe-shots__track { scroll-behavior: smooth; } }
+.fe-review__shot img { display: block; width: 100%; height: auto; }
+.fe-review__shot::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3.5rem;
+  background: linear-gradient(to bottom, transparent, rgba(7,6,13,.55));
+  pointer-events: none;
+}
+.fe-review__zoom {
+  position: absolute;
+  inset-inline-end: .6rem;
+  bottom: .6rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid rgba(255,255,255,.35);
+  border-radius: 50%;
+  background: rgba(7,6,13,.7);
+  color: #fff;
+}
+.fe-review__zoom .fe-ico { width: 1.05rem; height: 1.05rem; }
+.fe-review__shot:focus-visible { outline: 2px solid var(--fe-cyan-text); outline-offset: 2px; }
+@media (hover: hover) { .fe-review--shot:hover { border-color: rgba(0,189,255,.55); box-shadow: var(--glow-cyan); } }
 
 .fe-rform { display: grid; gap: 1.25rem; padding: 1.5rem clamp(1.25rem, 4vw, 2rem) calc(2rem + env(safe-area-inset-bottom)); }
 .fe-rform__title { padding-inline-end: 3rem; font-weight: 800; font-size: clamp(1.6rem, 5vw, 2.1rem); text-shadow: 0 0 .3em rgba(216,11,216,.75); }
@@ -2199,10 +2493,10 @@ html.fe-locked, html.fe-locked body { overflow: hidden; }
 .fe-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 
 /* Pressed look for buttons on touch screens (iPhones need the page's touchstart listener for this) */
-.fe-chip:active, .fe-lang:active, .fe-menu-btn:active, .fe-stepper__btn:active,
+.fe-lang:active, .fe-menu-btn:active, .fe-stepper__btn:active,
 .fe-cbtn:active, .fe-gallery__nav:active, .fe-modal__close:active { transform: scale(.96); }
 .fe-fab:active { transform: scale(.94); }
-.fe-chip:active, .fe-lang:active, .fe-menu-btn:active { border-color: rgba(127,224,255,.6); }
+.fe-lang:active, .fe-menu-btn:active { border-color: rgba(127,224,255,.6); }
 
 .fe-nojs { padding-block: 3rem; display: grid; gap: .75rem; text-align: center; }
 .fe-nojs h1 { font-size: 2rem; }
@@ -2238,7 +2532,7 @@ html.fe-locked, html.fe-locked body { overflow: hidden; }
 
 /* ---------------------------------------------------------------------------
    17. REDUCED MOTION: no flicker, tilt, sliding or moving lights.
-   (The games screen has its own calm version in section 9.)
+   (The scroll hero has its own calm version in section 9.)
 --------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -2256,6 +2550,6 @@ html.fe-locked, html.fe-locked body { overflow: hidden; }
 
 /* Printing: plain and readable */
 @media print {
-  body::before, .fe-header, .fe-fab, .fe-toast, .fe-lobby__show, .fe-lobby__pick { display: none !important; }
+  body::before, .fe-header, .fe-fab, .fe-toast, .fe-hero { display: none !important; }
   body { background: #fff; color: #000; }
 }

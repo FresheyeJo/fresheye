@@ -99,11 +99,11 @@ ok(validateSetting("reviewShots", defaults.reviewShots, defaults).images.length 
 ok(JSON.stringify(mergeSettings({}).reviewShots) === JSON.stringify(defaults.reviewShots), "reviewShots appears with no saved row");
 const oldSaved = { features: { hidePrices: true }, texts: { "reviews.title": { en: "Reviews", ar: "" } } };
 const oldMerged = mergeSettings(oldSaved);
-ok(oldMerged.reviewShots.images.length === DEF_SHOTS && oldMerged.texts["reviews.shotsTitle"].en === defaults.texts["reviews.shotsTitle"].en &&
+ok(oldMerged.reviewShots.images.length === DEF_SHOTS && oldMerged.texts["reviews.shotAlt"].en === defaults.texts["reviews.shotAlt"].en &&
   oldMerged.texts["reviews.title"].en === "Reviews", "existing saved settings + new defaults merge (new text keys appear)");
 ok(mergeSettings({ reviewShots: { title: { en: "Hi", ar: "" } } }).reviewShots.images.length === DEF_SHOTS, "saved title only keeps the default list");
 ok(mergeSettings({ reviewShots: { images: [{ type: "image", src: SHOT_A }] } }).reviewShots.images.length === 1, "saved list replaces the default list");
-ok(defaults.texts["reviews.shotsTitle"].ar && defaults.texts["reviews.shotAlt"].en.includes("{n}") && defaults.texts["reviews.shotAlt"].ar.includes("{n}"), "new text keys in English and Arabic");
+ok(defaults.texts["reviews.shotAlt"].ar && defaults.texts["reviews.shotAlt"].en.includes("{n}") && defaults.texts["reviews.shotAlt"].ar.includes("{n}"), "new text keys in English and Arabic");
 ok(defaultSiteData("https://fresheyejo.com").settings.reviewShots.images.length === DEF_SHOTS, "page data (defaults) has reviewShots");
 const shot = { type: "image", src: SHOT_A, thumb: SHOT_B, poster: "images/party/party-01.jpg", w: 1170, h: 2532, alt: { en: " Google review ", ar: "" }, extra: "dropped" };
 const vShots = validateSetting("reviewShots", { images: [shot], junk: 1 }, defaults);

@@ -503,18 +503,19 @@ async function main() {
   }
 
   if (hasIndex) {
-    // Give the first game a new first photo: the page should preload exactly that file (the games screen starts with it).
-    const gState = await admin("GET", "/api/admin/state");
-    const first = gState.data.games.filter((g) => g.visible).sort((a, b) => a.position - b.position)[0];
-    const firstUp = await upload("image", makeJpeg("FIRST"));
-    if (first) {
-      await admin("PUT", `/api/admin/games/${first.id}`, {
-        json: { item: { ...first, media: [{ type: "image", src: firstUp.data.key, thumb: null, poster: null, w: null, h: null, alt: null }, ...first.media] } },
+    // Give the first scroll hero game a photo: the page should preload exactly that file.
+    const heroState = await admin("GET", "/api/admin/state");
+    const firstHeroId = heroState.data.settings.hero.games.find((id) => heroState.data.games.some((g) => g.id === id && g.visible));
+    const heroUp = await upload("image", makeJpeg("HERO"));
+    if (firstHeroId) {
+      const hg = heroState.data.games.find((g) => g.id === firstHeroId);
+      await admin("PUT", `/api/admin/games/${hg.id}`, {
+        json: { item: { ...hg, heroImage: null, media: [{ type: "image", src: heroUp.data.key, thumb: null, poster: null, w: null, h: null, alt: null }, ...hg.media] } },
       });
     }
     const home = await req("GET", "/");
-    if (first) {
-      check(home.text.includes(`<link rel="preload" as="image" href="/${firstUp.data.key}" fetchpriority="high">`), "page: preloads the first game's first photo");
+    if (firstHeroId) {
+      check(home.text.includes(`<link rel="preload" as="image" href="/${heroUp.data.key}" fetchpriority="high">`), "page: preloads the first hero photo");
     }
     const csp = home.headers.get("Content-Security-Policy") || "";
     const nonce = (/'nonce-([^']+)'/.exec(csp) || [])[1];

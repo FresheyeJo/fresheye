@@ -103,11 +103,12 @@
   // (English and Arabic). Saved settings and data/config.js always win: these are only used when a
   // key is missing there. The lead copies them into config.js (see project/work/p4/public-new-keys.md).
   const EXTRA_TEXTS = {
+    "a11y.hero": { en: "Game showcase", ar: "عرض الألعاب" },
+    "a11y.heroRole": { en: "scroll showcase", ar: "عرض بالتمرير" },
     "a11y.slide": { en: "slide", ar: "شريحة" },
     "a11y.trust": { en: "Why Fresheye", ar: "لماذا فرش آي" },
     "a11y.mainNav": { en: "Main", ar: "القائمة الرئيسية" },
     "a11y.footerNav": { en: "Footer", ar: "روابط الموقع" },
-    "games.count": { en: "Games shown: {n}", ar: "الألعاب المعروضة: {n}" },
     "planner.dateRange": { en: "Please choose a date from today up to one year ahead.", ar: "يُرجى اختيار تاريخ بين اليوم وسنة من الآن." },
     "planner.noTimes": {
       en: "There are no party times on this day (parties must end by {time}). Please choose another date.",
@@ -145,7 +146,7 @@
     }
     // Make sure every part exists, so a missing setting never breaks the page.
     const s = d.settings;
-    ["brand", "contact", "seo", "announcement", "texts", "party", "hours", "features", "reviewShots"].forEach(function (k) {
+    ["brand", "contact", "seo", "announcement", "texts", "hero", "party", "hours", "features", "reviewShots"].forEach(function (k) {
       if (!isObj(s[k])) s[k] = {};
     });
     ["trust", "faq", "steps"].forEach(function (k) { if (!Array.isArray(s[k])) s[k] = []; });
@@ -364,7 +365,7 @@
     img.classList.add("is-placeholder");
   }
   // The srcset of a photo: the small copy (long side 1280 px) and the full photo, each with its real
-  // width. The Worker's <link rel="preload"> for the first game's photo builds exactly the same text.
+  // width. The Worker's <link rel="preload"> for the first hero photo builds exactly the same text.
   function srcsetFor(m, url) {
     const known = isNum(m.w) && isNum(m.h) && m.w > 0 && m.h > 0;
     const tw = known ? Math.round(m.w * Math.min(1, 1280 / Math.max(m.w, m.h))) : 720;
@@ -429,13 +430,46 @@
   const mqHover = window.matchMedia ? window.matchMedia("(hover: hover) and (pointer: fine)") : null;
   function reducedMotion() { return !!(mqReduce && mqReduce.matches); }
 
+  // A long smooth scroll across the scroll hero (menu links, "Skip intro", the logo) is a "jump":
+  // while it runs, the hero doesn't download the photo of every level it flies past.
+  // The jump ends when the scrolling stops (or after 4 seconds at most).
+  let jumping = false, jumpIdle = 0, jumpCap = 0;
+  const jumpEndFns = [];
+  function endJump() {
+    if (!jumping) return;
+    jumping = false;
+    clearTimeout(jumpIdle);
+    clearTimeout(jumpCap);
+    window.removeEventListener("scroll", onJumpScroll);
+    jumpEndFns.slice().forEach(function (fn) { try { fn(); } catch (e) { console.error(e); } });
+  }
+  function onJumpScroll() { clearTimeout(jumpIdle); jumpIdle = setTimeout(endJump, 200); }
+  function startJump() {
+    if (!jumping) { jumping = true; window.addEventListener("scroll", onJumpScroll, { passive: true }); }
+    clearTimeout(jumpIdle);
+    clearTimeout(jumpCap);
+    jumpIdle = setTimeout(endJump, 500);
+    jumpCap = setTimeout(endJump, 4000);
+  }
+  if ("onscrollend" in window) window.addEventListener("scrollend", endJump);
+
   // Scroll the page to y: smooth unless reduced motion
   function scrollPageTo(y) {
-    window.scrollTo({ top: Math.max(0, Math.round(y)), behavior: reducedMotion() ? "auto" : "smooth" });
+    const top = Math.max(0, Math.round(y));
+    const smooth = !reducedMotion();
+    const hero = smooth ? doc.getElementById("hero") : null;
+    if (hero && hero.offsetHeight) {
+      const from = window.pageYOffset, vh = window.innerHeight || 800;
+      const r = hero.getBoundingClientRect();
+      const hTop = r.top + from, hEnd = hTop + r.height - vh;
+      if (Math.abs(top - from) > vh && Math.max(from, top) > hTop && Math.min(from, top) < hEnd) startJump();
+    }
+    window.scrollTo({ top: top, behavior: smooth ? "smooth" : "auto" });
   }
 
   // Scroll to a section, below the sticky header
   function scrollToId(id, focus) {
+    if (id === "games") id = "hero";   // the games are shown in the scroll hero (old "#games" links still work)
     let el = doc.getElementById(id);
     // A section with nothing to show is hidden: go to the next one that is shown
     while (el && el.hidden && el.nextElementSibling && el.nextElementSibling.tagName === "SECTION") el = el.nextElementSibling;
@@ -463,7 +497,7 @@
      4. HEADER, ANNOUNCEMENT BAR AND LANGUAGE SWITCH
   --------------------------------------------------------------------------- */
   const NAV = [
-    { id: "games", key: "nav.games" },
+    { id: "hero", key: "nav.games" },
     { id: "parties", key: "nav.parties" },
     { id: "hours", key: "nav.hours" },
     { id: "reviews", key: "nav.reviews" },
@@ -473,7 +507,7 @@
   let menuOpen = false;
   // Only sections that have something to show get a menu link
   function sectionOn(id) {
-    if (id === "games") return DATA.games.length > 0;
+    if (id === "hero") return DATA.games.length > 0;
     if (id === "parties") return partiesOn();
     if (id === "reviews") return S.features.showReviews !== false;
     if (id === "faq") return faqItems().length > 0;
@@ -530,6 +564,11 @@
     }
     const skip = $(".fe-skip");
     if (skip) skip.textContent = t("a11y.skip");
+    const hero = $("#hero");
+    if (hero) {
+      hero.setAttribute("aria-label", t("a11y.hero"));
+      hero.setAttribute("aria-roledescription", t("a11y.heroRole"));
+    }
   }
   function setMenu(open) {
     menuOpen = !!open;
@@ -584,7 +623,8 @@
     root.style.setProperty("--announce-h", "0px");
   }
 
-  // Switch language without reloading: update lang/dir, title and every section
+  // Switch language without reloading: update lang/dir, title, every section and the hero
+  const langListeners = [];
   // focusSel: the language button to give keyboard focus back to after the page is rebuilt
   function setLang(next, focusSel) {
     if (next !== "en" && next !== "ar") return;
@@ -600,6 +640,8 @@
     } catch (e) { /* ignore */ }
     const y = window.pageYOffset;
     renderAll();
+    langListeners.slice().forEach(function (fn) { try { fn(next); } catch (e) { console.error(e); } });
+    startHero();
     window.scrollTo(0, y);
     const again = focusSel ? $(focusSel) : null;
     if (again) { try { again.focus({ preventScroll: true }); } catch (e) { /* old browser */ } }
@@ -617,7 +659,7 @@
   let baseTitle = doc.title;
 
   /* ---------------------------------------------------------------------------
-     5. TRUST BAR: short promises under the games screen
+     5. TRUST BAR: short promises under the hero
   --------------------------------------------------------------------------- */
   function renderTrust() {
     const box = clear($("#trust"));
@@ -634,355 +676,731 @@
   }
 
   /* ---------------------------------------------------------------------------
-     6. GAMES SCREEN: the first screen of the page ("Choose your game")
-     Every game lives here, in one place, like the level select of a video game:
-     - a row of tiles, one per game (with the game types as filters above it),
-     - the big FE Box (the logo's box) that turns to show the picked game's photos,
-     - next to it, everything about that game: what it is, prices and the Book button.
-     The box only turns when the visitor picks a game or a photo; nothing moves by itself.
-     With "reduce motion" (or in a browser without 3D) the photos simply cross-fade.
+     6. FE OBJECT: the tools the scroll hero code uses (contract §9)
   --------------------------------------------------------------------------- */
-  // How wide the box's photo is on screen. worker/html.js preloads the first photo with exactly
-  // this text, so the browser downloads that file only once.
-  const BOX_SIZES = "(min-width: 900px) 40vw, 84vw";
-  const FACES = 4;                        // the box has 4 sides; photos are put on them in turn
-  const pick = { id: null, photo: 0, filter: "all" };   // what is picked (kept when the language changes)
-  let stage = null;                       // the live parts of the games screen (made by renderGames)
-
-  function pad2(n) { return n < 10 ? "0" + n : String(n); }
-  function mod(n, m) { return ((n % m) + m) % m; }
-  // The pictures a game shows on the box: its photos and its videos' cover pictures, in the owner's order
-  function boxPictures(g) {
-    const out = [];
-    arr(g && g.media).forEach(function (m) {
-      if (!isObj(m)) return;
-      if (m.type === "image" && isRealMedia(m.src)) out.push(m);
-      else if (m.type === "video" && isRealMedia(m.poster)) {
-        out.push({ type: "image", src: m.poster, thumb: null, poster: null, w: null, h: null, alt: m.alt || null });
-      }
-    });
-    return out;
-  }
-  function inFilter(g) { return !!g && (pick.filter === "all" || g.category === pick.filter); }
-  function shownGames() { return DATA.games.filter(inFilter); }
-  const can3d = !!(window.CSS && CSS.supports &&
-    (CSS.supports("transform-style", "preserve-3d") || CSS.supports("-webkit-transform-style", "preserve-3d")));
-  function boxFlat() { return !can3d || reducedMotion(); }
-
-  // One tile in the row: photo, level number and name. It's a tab: the details next to the box are its panel.
-  function gameTile(g, i) {
-    const name = L(g.name) || g.id;
-    const pic = firstPicture(g.media);
-    const on = g.id === pick.id;
-    const badges = badgesOf(g).filter(function (b) { return b !== "popular"; });
-    return h("button", {
-      class: "fe-tile" + (isUnavailable(g) ? " is-off" : ""), type: "button", role: "tab",
-      id: "fe-tab-" + g.id, "aria-selected": on ? "true" : "false", "aria-controls": "fe-play",
-      tabindex: on ? "0" : "-1", "data-pick": g.id, "data-cat": g.category, hidden: !inFilter(g)
-    }, [
-      h("span", { class: "fe-tile__pic", "aria-hidden": "true" },
-        pic ? img(pic, { alt: "", sizes: "180px" }) : artPanel(g.category)),
-      h("span", { class: "fe-tile__n", "aria-hidden": "true", text: pad2(i + 1) }),
-      badges.length ? h("span", { class: "fe-tile__badge fe-tile__badge--" + badges[0], text: t("badge." + badges[0]) }) : null,
-      h("span", { class: "fe-tile__name", text: name })
-    ]);
-  }
-
-  // Everything about the picked game (the tab panel)
-  function playInfo(g) {
-    const name = L(g.name) || g.id;
-    const n = DATA.games.indexOf(g) + 1;
-    const off = isUnavailable(g);
-    const prices = arr(g.prices).filter(isObj);
-    const note = L(g.priceNote);
-    let priceBlock;
-    if (!S.features.hidePrices && prices.length > 1) {
-      priceBlock = h("ul", { class: "fe-play__prices", "aria-label": t("game.prices") }, prices.map(function (p) {
-        return h("li", null, [h("span", { text: L(p.label) }), h("strong", { text: onePrice(p) })]);
-      }));
-    } else {
-      const label = prices.length === 1 && !S.features.hidePrices ? L(prices[0].label) : "";
-      priceBlock = h("p", { class: "fe-play__price" }, [h("strong", { text: priceText(g.prices) }), label ? h("span", { text: label }) : null]);
+  const FE = {
+    h: h,
+    t: t,
+    lang: function () { return LANG; },
+    dir: function () { return LANG === "ar" ? "rtl" : "ltr"; },
+    onLangChange: function (fn) {
+      if (typeof fn === "function") langListeners.push(fn);
+      return function () { const i = langListeners.indexOf(fn); if (i >= 0) langListeners.splice(i, 1); };
+    },
+    data: DATA,
+    L: L,
+    priceText: priceText,
+    mediaUrl: mediaUrl,
+    img: img,
+    openGame: function (id) { openGame(id, { push: true }); },
+    waLink: waLink,
+    scrollToId: function (id) { scrollToId(id); },
+    reducedMotion: reducedMotion,
+    toast: function (text) { toast(text); },
+    // Extras (not required by the contract, handy for the hero)
+    icon: icon,
+    logoMark: logoMark,
+    money: money,
+    // Long smooth scrolls ("jumps"): startJump() before one, jumping() while it runs,
+    // onJumpEnd(fn) when it is over (returns a function that stops listening)
+    startJump: startJump,
+    jumping: function () { return jumping; },
+    onJumpEnd: function (fn) {
+      if (typeof fn === "function") jumpEndFns.push(fn);
+      return function () { const i = jumpEndFns.indexOf(fn); if (i >= 0) jumpEndFns.splice(i, 1); };
     }
-    const desc = L(g.description).split(/\n+/).map(function (p) { return p.trim(); }).filter(Boolean);
-    const pics = boxPictures(g).length;
-    return [
-      h("p", { class: "fe-play__meta" }, [
-        catName(g.category) ? h("span", { class: "fe-play__cat" }, [icon(g.category), catName(g.category)]) : null,
-        h("span", { class: "fe-play__level", text: t("hero.level", { n: pad2(n), total: pad2(DATA.games.length) }) }),
-        badgesOf(g).map(badgeEl)
-      ]),
-      h("h3", { class: "fe-play__name", id: "fe-play-name", text: name }),
-      L(g.short) ? h("p", { class: "fe-play__short", text: L(g.short) }) : null,
-      desc.length ? h("div", { class: "fe-play__desc" }, desc.map(function (p) { return h("p", { text: p }); })) : null,
-      priceBlock,
-      note && !S.features.hidePrices ? h("p", { class: "fe-play__note", text: note }) : null,
-      h("div", { class: "fe-play__actions" }, [
-        off ? h("p", { class: "fe-play__off", text: t("game.unavailable") })
-          : h("a", { class: "fe-btn fe-btn--solid", href: waLink(t("wa.game", { game: name })), target: "_blank", rel: "noopener",
-              "aria-label": t("game.book") + ": " + name }, [icon("whatsapp"), t("game.book")]),
-        h("button", { class: "fe-btn fe-btn--ghost", type: "button", "data-game": g.id },
-          [icon(pics > 1 ? "camera" : "expand"), pics > 1 ? t("games.photos", { n: pics }) : t("hero.details")]),
-        h("button", { class: "fe-btn fe-btn--ghost fe-btn--icon", type: "button", "data-action": "share", "data-id": g.id,
-          "aria-label": t("game.share") + ": " + name, title: t("game.share") }, icon("share"))
-      ])
-    ];
-  }
-
-  // The FE Box: 4 photo sides in 3D, a glow behind it and a shadow under it. The whole box is a button
-  // that opens the game's photos full size.
-  function buildBox() {
-    const faces = [];
-    for (let k = 0; k < FACES; k++) {
-      const slot = h("span", { class: "fe-box__slot" });
-      faces.push({ el: h("span", { class: "fe-box__face", style: { "--k": String(k) } }, [slot, h("span", { class: "fe-box__shade" })]), slot: slot, src: null });
-    }
-    const cube = h("span", { class: "fe-box__cube" }, faces.map(function (f) { return f.el; }));
-    const tilt = h("span", { class: "fe-box__tilt" }, [cube]);
-    const btn = h("button", { class: "fe-box", type: "button", "data-action": "box-open" }, [
-      h("span", { class: "fe-box__halo", "aria-hidden": "true" }), tilt, h("span", { class: "fe-box__shadow", "aria-hidden": "true" })
-    ]);
-    const prev = h("button", { class: "fe-photos__btn", type: "button", "data-action": "photo-prev", "aria-label": t("a11y.prev") }, icon("prev"));
-    const next = h("button", { class: "fe-photos__btn", type: "button", "data-action": "photo-next", "aria-label": t("a11y.next") }, icon("next"));
-    const count = h("p", { class: "fe-photos__count", "aria-live": "polite" });
-    const nav = h("div", { class: "fe-photos" }, [prev, count, next]);
-    const show = h("div", { class: "fe-lobby__show" }, [btn, nav]);
-    return { show: show, btn: btn, tilt: tilt, cube: cube, faces: faces, nav: nav, count: count, turn: 0 };
-  }
-
-  // Put picture m (or a drawn panel) on a side of the box
-  function paintFace(face, m, g, first) {
-    const key = m ? m.src : "art:" + g.category;
-    if (face.src === key) return;
-    face.src = key;
-    clear(face.slot);
-    if (m) {
-      const im = img(m, { sizes: BOX_SIZES, eager: true, alt: "", priority: first ? "high" : null });
-      im.draggable = false;
-      face.slot.appendChild(im);
-    } else face.slot.appendChild(artPanel(g.category, t("game.noMedia")));
-  }
-
-  // Show the picked game's current photo. dir: 1 = turn forward, -1 = turn back, 0 = no turn.
-  function boxShow(dir, first) {
-    const st = stage;
-    const g = st && gameById(pick.id);
-    if (!g) return;
-    const pics = boxPictures(g);
-    if (pick.photo >= pics.length) pick.photo = 0;
-    if (dir) st.turn += dir;
-    const front = st.faces[mod(st.turn, FACES)];
-    paintFace(front, pics[pick.photo] || null, g, first);
-    st.faces.forEach(function (f) { f.el.classList.toggle("is-front", f === front); });
-    const rtl = LANG === "ar" ? -1 : 1;
-    st.cube.style.setProperty("--turn", String(-rtl * st.turn * 90) + "deg");
-    st.nav.hidden = pics.length < 2;
-    st.count.textContent = pics.length > 1 ? t("game.photo", { n: pick.photo + 1, total: pics.length }) : "";
-    st.btn.setAttribute("aria-label", t("game.fullscreen") + ": " + (L(g.name) || g.id));
-  }
-
-  // The box's size: as big as its place allows (set in pixels, so the 3D sides meet exactly)
-  // It depends on the screen, not on the game, so it doesn't change size when another game is picked.
-  const mqWide = window.matchMedia ? window.matchMedia("(min-width: 900px)") : null;
-  function sizeBox() {
-    const st = stage;
-    if (!st || !st.show.isConnected) return;
-    const w = st.show.clientWidth;
-    if (!w) return;
-    const vh = window.innerHeight || 800;
-    const head = (($(".fe-header") || {}).offsetHeight || 64) + ((doc.getElementById("announce") || {}).offsetHeight || 0);
-    let size;
-    if (mqWide && mqWide.matches) size = Math.min(w * 0.74, (vh - head - (st.picker.offsetHeight || 160) - 140) / 1.12, 660);
-    else size = Math.min(w * 0.8, vh * 0.42, 520);
-    size = Math.max(150, Math.floor(size));
-    if (st.size !== size) { st.size = size; st.show.style.setProperty("--box-w", size + "px"); }
-  }
-
-  function renderGames() {
-    const box = clear($('[data-fe="games"]'));
-    if (!box) return;
-    const games = DATA.games;
-    const cats = CATS.filter(function (c) { return games.some(function (g) { return g.category === c; }); });
-    if (pick.filter !== "all" && cats.indexOf(pick.filter) === -1) pick.filter = "all";
-    if (!inFilter(gameById(pick.id))) { const f = shownGames()[0] || games[0]; pick.id = f ? f.id : null; pick.photo = 0; }
-    const tagline = L(S.brand.tagline) || L(S.brand.fullName) || L(S.brand.name) || "Fresheye";
-    const intro = h("div", { class: "fe-lobby__intro" }, [
-      h("h1", { class: "fe-lobby__title", id: "fe-lobby-title", text: tagline }),
-      t("games.subtitle") ? h("p", { class: "fe-lobby__sub", text: t("games.subtitle") }) : null
-    ]);
-    if (!games.length) { stage = null; append(box, intro); return; }
-    const filters = cats.length > 1 ? h("div", { class: "fe-filters fe-lobby__filters", role: "group", "aria-label": t("games.types") },
-      ["all"].concat(cats).map(function (c) {
-        const n = c === "all" ? games.length : games.filter(function (g) { return g.category === c; }).length;
-        return h("button", { class: "fe-chip", type: "button", "data-filter": c, "aria-pressed": c === pick.filter ? "true" : "false" }, [
-          c === "all" ? null : icon(c),
-          h("span", { text: c === "all" ? t("filter.all") : t("cat." + c) }),
-          h("span", { class: "fe-chip__n", "aria-hidden": "true", text: String(n) })
-        ]);
-      })) : null;
-    const rail = h("div", { class: "fe-rail", role: "tablist", id: "fe-rail", "aria-labelledby": "fe-pick-title" }, games.map(gameTile));
-    const picker = h("div", { class: "fe-lobby__pick" }, [
-      h("div", { class: "fe-lobby__pickhead" }, [
-        h("h2", { class: "fe-lobby__picktitle", id: "fe-pick-title" }, [h("span", { class: "fe-lobby__pickdot", "aria-hidden": "true" }), t("games.pick")]),
-        filters
-      ]),
-      filters ? h("p", { class: "fe-sr", id: "fe-games-count", "aria-live": "polite" }) : null,
-      h("div", { class: "fe-rail__wrap" }, rail)
-    ]);
-    const g = gameById(pick.id);
-    const info = h("div", { class: "fe-play", id: "fe-play", role: "tabpanel", "aria-labelledby": "fe-tab-" + g.id }, playInfo(g));
-    const parts = buildBox();
-    parts.info = info;
-    parts.rail = rail;
-    parts.picker = picker;
-    stage = parts;
-    const flat = boxFlat();
-    const sec = $("#games");
-    if (sec) { sec.classList.toggle("fe-lobby--flat", flat); sec.classList.toggle("fe-lobby--3d", !flat); }
-    append(box, h("div", { class: "fe-lobby__grid" }, [intro, picker, info, parts.show]));
-    sizeBox();
-    boxShow(0, true);
-    keepTileInView(false);
-    if (window.ResizeObserver && !stageRO) { stageRO = new ResizeObserver(function () { sizeBox(); }); }
-    if (stageRO) { stageRO.disconnect(); stageRO.observe(parts.show); }
-  }
-  let stageRO = null;
-
-  // Pick a game (from a tile, the keyboard or a /g/<game> link)
-  function selectGame(id, focusTile) {
-    const g = gameById(id);
-    if (!g || !stage) { if (g) pick.id = id; return; }
-    if (!inFilter(g)) setFilter("all", true);
-    const before = DATA.games.indexOf(gameById(pick.id));
-    const after = DATA.games.indexOf(g);
-    if (pick.id !== id) {
-      pick.id = id;
-      pick.photo = 0;
-      const dir = after >= before ? 1 : -1;
-      const info = stage.info;
-      clear(info);
-      append(info, playInfo(g));
-      info.setAttribute("aria-labelledby", "fe-tab-" + id);
-      info.classList.remove("is-swap", "is-back");
-      void info.offsetWidth;   // restart the little entrance animation
-      info.classList.add("is-swap");
-      if (dir < 0) info.classList.add("is-back");
-      boxShow(dir);
-      sizeBox();
-    }
-    $$(".fe-tile", stage.rail).forEach(function (b) {
-      const on = b.getAttribute("data-pick") === id;
-      b.setAttribute("aria-selected", on ? "true" : "false");
-      b.tabIndex = on ? 0 : -1;
-    });
-    const tile = doc.getElementById("fe-tab-" + id);
-    if (focusTile && tile) { try { tile.focus({ preventScroll: true }); } catch (e) { tile.focus(); } }
-    keepTileInView(true);
-    // On phones the box may have scrolled away under the tiles: bring the details into view
-    if (focusTile === "tap" && window.innerWidth < 900) {
-      const r = stage.show.getBoundingClientRect();
-      const top = ($(".fe-header") || {}).offsetHeight || 64;
-      if (r.top < top || r.top > (window.innerHeight || 800) * 0.6) scrollPageTo(r.top + window.pageYOffset - top - 12);
-    }
-  }
-  // Scroll the row of tiles (not the page) so the picked tile is fully visible
-  function keepTileInView(smooth) {
-    if (!stage) return;
-    const tile = doc.getElementById("fe-tab-" + pick.id);
-    const rail = stage.rail;
-    if (!tile || rail.scrollWidth <= rail.clientWidth + 1) return;
-    const r = rail.getBoundingClientRect(), b = tile.getBoundingClientRect();
-    let dx = 0;
-    if (b.left < r.left + 8) dx = b.left - r.left - 8;
-    else if (b.right > r.right - 8) dx = b.right - r.right + 8;
-    if (dx) rail.scrollBy({ left: dx, behavior: smooth && !reducedMotion() ? "smooth" : "auto" });
-  }
-  function stepPhoto(d) {
-    const g = gameById(pick.id);
-    const n = boxPictures(g).length;
-    if (!stage || n < 2) return;
-    pick.photo = mod(pick.photo + d, n);
-    boxShow(d);
-  }
-  function setFilter(c, quiet) {
-    pick.filter = c;
-    if (!stage) return;
-    let shown = 0;
-    $$(".fe-tile", stage.rail).forEach(function (b) {
-      const g = gameById(b.getAttribute("data-pick"));
-      const on = inFilter(g);
-      b.hidden = !on;
-      if (on) shown++;
-    });
-    $$(".fe-chip[data-filter]").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-filter") === c ? "true" : "false"); });
-    const count = $("#fe-games-count");
-    if (count && !quiet) count.textContent = t("games.count", { n: shown });
-    if (!quiet && !inFilter(gameById(pick.id))) { const f = shownGames()[0]; if (f) selectGame(f.id); }
-    if (!quiet && !reducedMotion()) {
-      stage.rail.classList.remove("is-shuffle");
-      void stage.rail.offsetWidth;
-      stage.rail.classList.add("is-shuffle");
-    }
-    stage.rail.scrollLeft = 0;
-  }
-  // Arrow keys move between the tiles (and pick at once), Home/End go to the first/last one
-  doc.addEventListener("keydown", function (e) {
-    const tile = e.target && e.target.closest && e.target.closest(".fe-tile");
-    if (!tile || !stage) return;
-    const tiles = $$(".fe-tile", stage.rail).filter(function (b) { return !b.hidden; });
-    let i = tiles.indexOf(tile);
-    const fwd = LANG === "ar" ? "ArrowLeft" : "ArrowRight", back = LANG === "ar" ? "ArrowRight" : "ArrowLeft";
-    if (e.key === fwd) i = (i + 1) % tiles.length;
-    else if (e.key === back) i = (i - 1 + tiles.length) % tiles.length;
-    else if (e.key === "Home") i = 0;
-    else if (e.key === "End") i = tiles.length - 1;
-    else return;
-    e.preventDefault();
-    selectGame(tiles[i].getAttribute("data-pick"), true);
-  });
-
-  // The box: swipe it to see the next photo, tap it to open the photos full size.
-  // A small 3D tilt follows the mouse (only with a real mouse and without "reduce motion").
-  let swipe = null, swiped = false;
-  doc.addEventListener("pointerdown", function (e) {
-    const b = e.target.closest && e.target.closest(".fe-box");
-    swipe = b ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null;
-    swiped = false;
-  }, { passive: true });
-  doc.addEventListener("pointerup", function (e) {
-    if (!swipe || swipe.id !== e.pointerId) return;
-    const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
-    swipe = null;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-      swiped = true;
-      stepPhoto((dx < 0) !== (LANG === "ar") ? 1 : -1);
-    }
-  }, { passive: true });
-  doc.addEventListener("pointercancel", function () { swipe = null; }, { passive: true });
-  let boxTiltRaf = 0;
-  doc.addEventListener("pointermove", function (e) {
-    if (!stage || e.pointerType !== "mouse" || !tiltOk() || boxFlat()) return;
-    const b = e.target.closest && e.target.closest(".fe-lobby__show");
-    const tilt = stage.tilt;
-    if (!b) { if (tilt.style.getPropertyValue("--tx")) { tilt.style.removeProperty("--tx"); tilt.style.removeProperty("--ty"); } return; }
-    const r = b.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-    if (!boxTiltRaf) boxTiltRaf = requestAnimationFrame(function () {
-      boxTiltRaf = 0;
-      tilt.style.setProperty("--tx", (x * 14).toFixed(2) + "deg");
-      tilt.style.setProperty("--ty", (-y * 10).toFixed(2) + "deg");
-    });
-  }, { passive: true });
-  if (mqReduce && mqReduce.addEventListener) mqReduce.addEventListener("change", function () {
-    const sec = $("#games");
-    const flat = boxFlat();
-    if (sec) { sec.classList.toggle("fe-lobby--flat", flat); sec.classList.toggle("fe-lobby--3d", !flat); }
-  });
-  window.addEventListener("resize", function () { if (!window.ResizeObserver) sizeBox(); }, { passive: true });
-
+  };
 
   /* ---------------------------------------------------------------------------
-     8. GAME TYPES AND BADGES (used by the games screen and the game popup)
+     7. SCROLL HERO
+  --------------------------------------------------------------------------- */
+  /* ---- Scroll hero "The FE Box" (start) ---- */
+/* ---------------------------------------------------------------------------
+   SCROLL HERO: "The FE Box"
+   The hero is a tall section with a stage that stays pinned on screen while
+   you scroll. Each scroll step is one "level": one game, then birthday parties.
+   Scrolling turns a 3D box (the logo's box) from one game's photo to the next;
+   scrolling up turns it back. Names, prices and buttons sit on a flat layer in
+   front of the box, so they stay sharp and readable.
+   With "reduce motion" switched on (or in browsers without 3D) the box doesn't
+   turn: photos and texts simply cross-fade.
+   The page always scrolls normally. We only listen to scrolling, never block it.
+--------------------------------------------------------------------------- */
+function initHero(FE) {
+  const root = document.getElementById("hero");
+  if (!root || !FE || typeof FE.h !== "function") return { destroy() {} };
+
+  /* Tuning knobs */
+  const FACES = 4;           // the box has 4 sides; level photos are recycled onto them
+  const MAX_LEVELS = 20;     // games + the final level
+  const REST_YAW = -15;       // at rest the box is turned a little, so you can see it's a box
+  const DWELL = 0.17;        // at both ends of each scroll step the box holds still (share of a step)
+  const DRIFT = 0.12;        // a little steady turning, so the box always answers your scrolling
+  const SMOOTH_MS = 60;      // gentle smoothing so mouse-wheel steps look fluid
+  const FLOOR_CELL = 56;     // size of the glowing floor grid squares (px, must match the CSS)
+  // How wide a box side is on screen. The Worker's <link rel="preload" imagesizes> for the first
+  // photo uses exactly this text, so the browser picks the same file for both.
+  const IMG_SIZES = "(min-width: 760px) 34vw, 60vw";
+  const PLACEHOLDER = "images/placeholder.svg";
+
+  const h = FE.h;
+  const data = FE.data || {};
+  const settings = data.settings || {};
+  const heroCfg = settings.hero || {};
+  const rtl = FE.dir() === "rtl";
+  const DIR = rtl ? -1 : 1;  // in Arabic the box turns the other way
+  const RAD = Math.PI / 180;
+
+  /* ---------- small helpers ---------- */
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+  function mod(n, m) { return ((n % m) + m) % m; }
+  function smooth(x) { return x * x * (3 - 2 * x); }
+  function n3(v) { return String(Math.round(v * 1000) / 1000); }
+  function n1(v) { return String(Math.round(v * 10) / 10); }
+  // Hold still near each level, then turn with a soft start and a soft stop.
+  function turnShare(f) { return clamp((f - DWELL) / (1 - 2 * DWELL), 0, 1); }
+  function ease(f) { return smooth(turnShare(f)); }
+  // Text from settings.texts, with an English fallback for keys that may be missing.
+  function tx(key, vars, fallback) {
+    const s = FE.t(key, vars);
+    if (s && s !== key) return s;
+    return String(fallback || "").replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? String(vars[k]) : m));
+  }
+  function el(tag, cls, attrs, kids) {
+    const a = Object.assign({}, attrs || {});
+    if (cls) a.class = cls;
+    return h(tag, a, (kids || []).filter(Boolean));
+  }
+  // Write a style only when it changed (keeps every frame cheap).
+  const written = new Map();
+  function put(node, prop, val) {
+    let c = written.get(node);
+    if (!c) { c = {}; written.set(node, c); }
+    if (c[prop] === val) return;
+    c[prop] = val;
+    node.style[prop] = val;
+    if (prop === "clipPath" && "webkitClipPath" in node.style) node.style.webkitClipPath = val;
+  }
+  function clearWritten() {
+    written.forEach((c, node) => {
+      Object.keys(c).forEach((p) => { node.style[p] = ""; });
+      if ("webkitClipPath" in node.style) node.style.webkitClipPath = "";
+    });
+    written.clear();
+  }
+
+  /* ---------- the levels (games in hero order, then the final level) ---------- */
+  function asImage(ref, pool) {
+    if (typeof ref !== "string" || !ref || /\.mp4$/i.test(ref)) return null;
+    if (FE.mediaUrl(ref) === PLACEHOLDER && ref !== PLACEHOLDER) return null;
+    const hit = pool.find((m) => m && m.type === "image" && m.src === ref);
+    return hit || { type: "image", src: ref, thumb: null, poster: null, w: null, h: null, alt: null };
+  }
+  function firstImage(pool) {
+    for (const m of pool) if (m && m.type === "image" && asImage(m.src, pool)) return m;
+    for (const m of pool) if (m && m.type === "video" && asImage(m.poster, [])) return asImage(m.poster, []);
+    return null;
+  }
+  function gameMedia(g) {
+    const pool = Array.isArray(g.media) ? g.media : [];
+    if (g.heroImage) {
+      const vid = pool.find((m) => m && m.type === "video" && m.src === g.heroImage);
+      const pick = vid ? asImage(vid.poster, []) : asImage(g.heroImage, pool);
+      if (pick) return pick;
+    }
+    return firstImage(pool);
+  }
+
+  const gamesById = Object.create(null);
+  (Array.isArray(data.games) ? data.games : []).forEach((g) => { if (g && g.id) gamesById[g.id] = g; });
+  const levels = [];
+  const used = Object.create(null);
+  // The games are shown only here (there is no games list further down), so every visible game is a
+  // level: first in the scroll hero order from the admin, then any others in the games' own order.
+  const order = (Array.isArray(heroCfg.games) ? heroCfg.games : []).concat((Array.isArray(data.games) ? data.games : []).map((g) => g && g.id));
+  order.forEach((id) => {
+    const g = gamesById[id];
+    if (!g || used[id] || g.visible === false || levels.length >= MAX_LEVELS - 1) return;
+    used[id] = true;
+    // A game that is closed or coming soon stays in the hero, shows its badge and has no Book button
+    const badges = Array.isArray(g.badges) ? g.badges : [];
+    const off = badges.indexOf("closed") !== -1 ? "closed" : badges.indexOf("soon") !== -1 ? "soon" : "";
+    levels.push({
+      kind: "game",
+      id: g.id,
+      name: FE.L(g.name) || g.id,
+      kicker: tx("hero.kicker", null, "Only at Fresheye"),
+      off: off,
+      line: FE.L(g.short),
+      price: FE.priceText(Array.isArray(g.prices) ? g.prices : []),
+      media: gameMedia(g)
+    });
+  });
+  const fin = heroCfg.final || {};
+  const partyPool = [];
+  (Array.isArray(data.packages) ? data.packages : []).forEach((p) => { if (p && Array.isArray(p.media)) partyPool.push(...p.media); });
+  levels.push({
+    kind: "final",
+    id: "parties",
+    name: FE.L(fin.title) || tx("nav.parties", null, "Birthday parties"),
+    kicker: tx("hero.finalKicker", null, "Final level"),
+    line: FE.L(fin.text),
+    price: "",
+    button: FE.L(fin.button) || tx("header.book", null, "Book now"),
+    media: asImage(fin.image, partyPool) || firstImage(partyPool)
+  });
+  const N = levels.length;
+  // The page's main heading: the tagline, or the centre's name if there is no tagline
+  const tagline = FE.L((settings.brand || {}).tagline) || FE.L((settings.brand || {}).fullName) ||
+    FE.L((settings.brand || {}).name) || "Fresheye";
+  const brandIcon = (settings.brand || {}).icon || "images/brand/icon-dark.svg";
+
+  /* ---------- build the DOM ---------- */
+  // HUD: "LEVEL 3 / 10", a skip link and one bar segment per level
+  const count = el("p", "fe-hero__count", { text: "" });
+  const skip = el("a", "fe-hero__skip", { href: "#parties", on: { click: onSkip } }, [
+    el("span", null, { text: tx("hero.skip", null, "Skip intro") }),
+    el("span", "fe-hero__skiparrow", { "aria-hidden": "true" })
+  ]);
+  const segFills = [];
+  const segs = levels.map((lv, j) => {
+    const fill = el("span", "fe-hero__segfill");
+    fill.style.setProperty("--fe-i", String(j));
+    segFills.push(fill);
+    return el("button", "fe-hero__seg", {
+      type: "button",
+      tabindex: j === 0 ? "0" : "-1",
+      "aria-label": tx("hero.jump", { n: j + 1, name: lv.name }, "Go to level {n}: {name}"),
+      on: { click: () => jumpTo(j) }
+    }, [el("span", "fe-hero__segbar", { "aria-hidden": "true" }, [fill])]);
+  });
+  const segWrap = el("div", "fe-hero__segs", {
+    role: "toolbar",
+    "aria-label": tx("hero.levels", null, "Levels"),
+    on: { keydown: onSegKey }
+  }, segs);
+  const hud = el("div", "fe-hero__hud", null, [el("div", "fe-hero__hudrow", null, [count, skip]), segWrap]);
+
+  // Level 1 "title screen": the tagline (the page's main heading)
+  const intro = tagline ? el("div", "fe-hero__intro", null, [el("h1", "fe-hero__title", { text: tagline })]) : null;
+
+  // The 3D box. It is decoration only (aria-hidden): all its information is in the text layer.
+  const faces = [];
+  for (let k = 0; k < FACES; k++) {
+    const slot = el("div", "fe-hero__slot");
+    const tint = el("div", "fe-hero__tint");
+    const face = el("div", "fe-hero__face", null, [slot, tint]);
+    faces.push({ el: face, slot, tint, level: null, node: null, brand: null, stale: true, side: "", hidden: null });
+  }
+  const box = el("div", "fe-hero__box", { on: { click: onBoxClick } }, faces.map((f) => f.el));
+  const halo = el("div", "fe-hero__halo");
+  const shadow = el("div", "fe-hero__shadow");
+  const rig = el("div", "fe-hero__rig", null, [halo, shadow, box]);
+  const scene = el("div", "fe-hero__scene", { "aria-hidden": "true" }, [rig]);
+
+  // The text layer: one block per level
+  const blocks = levels.map(buildLevel);
+  const copy = el("div", "fe-hero__copy", null, blocks.map((b) => b.el));
+
+  const hint = el("p", "fe-hero__hint", { "aria-hidden": "true" }, [
+    el("span", null, { text: tx("hero.scrollHint", null, "Scroll to play") }),
+    el("span", "fe-hero__hintarrow")
+  ]);
+  const live = el("p", "fe-hero__sr", { "aria-live": "polite" });
+  const floor = el("div", "fe-hero__floor");
+  const bg = el("div", "fe-hero__bg", { "aria-hidden": "true" }, [el("div", "fe-hero__floorwrap", null, [floor])]);
+  const stage = el("div", "fe-hero__stage", null, [bg, hud, intro, scene, copy, hint, live]);
+
+  function buildLevel(lv, j) {
+    const nameId = "fe-hero-name-" + (j + 1);
+    // A closed / coming-soon game shows that badge where the small line above the name usually is
+    const kicker = lv.off ? el("p", "fe-hero__chip fe-hero__chip--" + lv.off, { text: tx("badge." + lv.off, null, lv.off === "soon" ? "Coming soon" : "Temporarily closed") })
+      : lv.kicker && j > 0 ? el("p", "fe-hero__kicker", { text: lv.kicker }) : null;
+    const name = el("h2", "fe-hero__name", { id: nameId, text: lv.name });
+    const line = lv.line ? el("p", "fe-hero__line", { text: lv.line }) : null;
+    const price = lv.price ? el("p", "fe-hero__price", { text: lv.price }) : null;
+    let buttons;
+    if (lv.kind === "game") {
+      buttons = [
+        lv.off ? null : el("a", "fe-hero__btn fe-hero__btn--book", {
+          href: FE.waLink(FE.t("wa.game", { game: lv.name })),
+          target: "_blank",
+          rel: "noopener",
+          "aria-describedby": nameId,
+          text: tx("hero.book", null, "Book")
+        }),
+        el("button", "fe-hero__btn fe-hero__btn--ghost", {
+          type: "button",
+          "aria-describedby": nameId,
+          text: tx("hero.details", null, "Details"),
+          on: { click: () => FE.openGame(lv.id) }
+        })
+      ].filter(Boolean);
+    } else {
+      buttons = [el("button", "fe-hero__btn fe-hero__btn--book", {
+        type: "button",
+        text: lv.button,
+        on: { click: () => FE.scrollToId("parties") }
+      })];
+    }
+    const actions = el("div", "fe-hero__actions", null, buttons);
+    const kids = [kicker, name, line, price, actions].filter(Boolean);
+    const node = el("div", "fe-hero__level", { "data-level": String(j + 1) }, kids);
+    return { el: node, j, kids, name, buttons, key: null, on: null };
+  }
+
+  // Put everything into #hero
+  const addedClasses = ["fe-hero--on", rtl ? "fe-hero--rtl" : "fe-hero--ltr"];
+  while (root.firstChild) root.removeChild(root.firstChild);
+  root.appendChild(stage);
+  addedClasses.forEach((c) => root.classList.add(c));
+  root.style.setProperty("--fe-n", String(N));
+
+  /* ---------- face content (photos are recycled onto the 4 sides) ---------- */
+  const nodes = [];       // one art node per level, made when first needed
+  let ahead = document.readyState === "complete";   // may we load photos beyond level 1 yet?
+  let aheadTimer = 0;     // waits a moment after the first photo before loading the next ones
+  let jumpTarget = -1;    // the level a long jump goes to (only its photo loads on the way)
+
+  function placeholderNode(lv) {
+    return el("div", "fe-hero__ph", null, [el("span", "fe-hero__phname", { text: lv.name })]);
+  }
+  function brandNode() {
+    const kids = [];
+    if (FE.mediaUrl(brandIcon) !== PLACEHOLDER) {
+      const icon = FE.img({ type: "image", src: brandIcon, thumb: null, poster: null, w: null, h: null, alt: null }, { eager: true, alt: "" });
+      icon.alt = "";
+      kids.push(icon);
+    }
+    return el("div", "fe-hero__brand", null, kids);
+  }
+  function makeImg(L) {
+    const lv = levels[L];
+    // The first photo is the most important one: it loads at once with high priority, and asks for
+    // exactly what the Worker's <link rel="preload"> asks for (same srcset and sizes).
+    const img = FE.img(lv.media, { sizes: IMG_SIZES, eager: true, alt: "", priority: L === 0 ? "high" : null });
+    if (L === 0) {
+      // Once it has arrived (or failed), get the next levels' photos ready too
+      const next = () => { if (!aheadTimer && !destroyed) aheadTimer = setTimeout(goAhead, 600); };
+      img.addEventListener("load", next, { once: true });
+      img.addEventListener("error", next, { once: true });
+    }
+    img.alt = "";
+    img.loading = "eager";
+    img.decoding = "async";
+    img.draggable = false;
+    img.classList.add("fe-hero__img");
+    return img;
+  }
+  function contentFor(L, face) {
+    if (L < 0 || L >= N) return face.brand || (face.brand = brandNode());
+    let node = nodes[L];
+    if (!node) node = nodes[L] = el("div", "fe-hero__art", null, [placeholderNode(levels[L])]);
+    // During a long jump only the level we jump to gets its photo (see FE.startJump)
+    const jumpingPast = FE.jumping && FE.jumping() && L !== jumpTarget;
+    if (levels[L].media && !node.feImg && (L === 0 || ahead) && (L === 0 || !jumpingPast)) {
+      node.feImg = makeImg(L);
+      node.appendChild(node.feImg);
+    }
+    return node;
+  }
+  function fillFace(face, L) {
+    face.level = L;
+    face.stale = false;
+    const node = contentFor(L, face);
+    if (face.node !== node) {
+      if (face.node && face.node.parentNode === face.slot) face.slot.removeChild(face.node);
+      face.slot.appendChild(node);
+      face.node = node;
+    }
+  }
+  function goAhead() {
+    if (ahead || destroyed) return;
+    ahead = true;
+    faces.forEach((f) => { f.stale = true; });
+    schedule();
+  }
+
+  /* ---------- sizes (on start, resize and orientation change) ---------- */
+  let W = 0, H = 0, stepPx = 1, stickyTop = 0, split = false, introShift = 0, introScale = 1;
+  function layout() {
+    if (destroyed) return;
+    const cs = getComputedStyle(stage);
+    stickyTop = parseFloat(cs.top) || 0;
+    split = cs.getPropertyValue("--fe-split").trim() === "1";
+    stepPx = N > 1 ? Math.max(1, (root.offsetHeight - stage.offsetHeight) / (N - 1)) : 1;
+    const sw = scene.clientWidth, sh = scene.clientHeight;
+    const aspect = split ? 1.1 : 1.2;                 // face height / width
+    let w = sw * (split ? 0.6 : 0.62);
+    let hh = w * aspect;
+    const maxH = sh * (split ? 0.8 : 0.78);
+    if (hh > maxH) { hh = maxH; w = hh / aspect; }
+    W = Math.max(60, Math.round(w));
+    H = Math.max(72, Math.round(hh));
+    rig.style.setProperty("--fe-w", W + "px");
+    rig.style.setProperty("--fe-h", H + "px");
+    rig.style.perspective = Math.round(W * 3.4) + "px";
+    faces.forEach((f, k) => {
+      f.el.style.transform = flat ? "" : "rotateY(" + DIR * k * 90 + "deg) translateZ(" + W / 2 + "px)";
+    });
+    // On phones the tagline sits above the box on level 1: make room for it.
+    introShift = 0;
+    introScale = 1;
+    if (intro && !split) {
+      const top = intro.offsetHeight + 6;
+      const bottom = sh - hint.offsetHeight - 8;
+      const room = Math.max(40, bottom - top);
+      introScale = Math.min(1, room / (H * 1.08));
+      introShift = (top + bottom) / 2 - sh / 2;
+    }
+    [rig, box].forEach((n) => { const c = written.get(n); if (c) delete c.transform; });
+  }
+
+  /* ---------- drawing one frame ---------- */
+  let flat = false, active = -1, liveTimer = 0;
+  const shown = new Set();
+
+  function render(p) {
+    const last = N - 1;
+    const i = Math.min(last, Math.floor(p));
+    const f = i >= last ? 0 : p - i;
+    const t = ease(f);
+    const a = i + t;                                        // eased level position
+    const turn = flat ? a : i + t * (1 - DRIFT) + f * DRIFT; // where the box is, in levels
+    const phase = Math.sin(Math.PI * t);                    // 0 at rest, 1 half way through a turn
+    const iv = intro ? 1 - smooth(clamp(p / 0.4, 0, 1)) : 0; // tagline: only on level 1
+    renderBox(turn, phase, p, iv);
+    renderTexts(i + turnShare(f));                          // texts follow the scroll evenly
+    renderHud(p, iv);
+    if (p > 0.01) goAhead();
+  }
+
+  function renderBox(turn, phase, p, iv) {
+    const base = Math.floor(turn + 1e-6);
+    for (let L = base - 1; L <= base + 2; L++) {
+      const face = faces[mod(L, FACES)];
+      if (face.level !== L || face.stale) fillFace(face, L);
+      let visible;
+      if (flat) {
+        const op = L === base ? 1 : L === base + 1 ? turn - base : 0;
+        visible = op > 0.001;
+        put(face.el, "opacity", visible ? n3(op) : "0");
+        put(face.el, "zIndex", String(L - base + 2));
+      } else {
+        // angle of this side on screen: 0 = facing you, below 0 = on the left
+        const th = DIR * ((L - turn) * 90 + REST_YAW * (1 - phase));
+        visible = Math.abs(th) < 90.5;
+        if (visible) {
+          const s = Math.sin(th * RAD);
+          const side = s < 0 ? "is-l" : "is-r";      // left side glows cyan, right side magenta (like the logo)
+          if (face.side !== side) {
+            if (face.side) face.tint.classList.remove(face.side);
+            face.tint.classList.add(side);
+            face.side = side;
+          }
+          put(face.tint, "opacity", n3(clamp((Math.abs(s) - 0.27) * 2.3, 0, 1)));
+        }
+      }
+      if (face.hidden !== !visible) {
+        face.hidden = !visible;
+        face.el.classList.toggle("is-hid", !visible);
+      }
+    }
+    if (flat) {
+      put(rig, "transform", introShift ? "translate(0," + n1(introShift) + "px) scale(" + n3(introScale) + ")" : "none");
+      return;
+    }
+    const yaw = DIR * (REST_YAW * (1 - phase) - turn * 90);
+    put(box, "transform", "translate3d(0,0," + -W / 2 + "px) rotateY(" + n3(yaw) + "deg)");
+    const s = (1 - (1 - introScale) * iv) * (1 - 0.05 * phase);
+    const y = introShift * iv - 10 * phase;
+    put(rig, "transform", "translate(0," + n1(y) + "px) scale(" + n3(s) + ")");
+    put(halo, "opacity", n3(0.4 + 0.6 * phase));
+    put(shadow, "opacity", n3(0.65 + 0.35 * phase));
+    put(floor, "transform", "rotateX(74deg) translate3d(0," + n1((p * FLOOR_CELL * 1.5) % FLOOR_CELL) + "px,0)");
+  }
+
+  function renderTexts(a) {
+    setActive(clamp(Math.round(a), 0, N - 1));
+    const lo = Math.max(0, Math.floor(a) - 1), hi = Math.min(N - 1, Math.floor(a) + 2);
+    shown.forEach((j) => { if (j < lo || j > hi) renderBlock(blocks[j], 9); });
+    for (let j = lo; j <= hi; j++) renderBlock(blocks[j], a - j);
+  }
+
+  // d = how far this level is from the current position (negative = still to come)
+  function renderBlock(b, d) {
+    const v = clamp((0.46 - Math.abs(d)) / 0.3, 0, 1);
+    const on = v > 0 || b.j === active;              // the current level stays focusable, even when faded out
+    const key = !on ? "0" : (d < 0 ? "-" : "+") + n3(v);
+    if (b.key === key) return;
+    b.key = key;
+    if (!on) {
+      b.el.classList.remove("is-on");
+      shown.delete(b.j);
+      return;
+    }
+    b.el.classList.add("is-on");
+    shown.add(b.j);
+    if (flat) { put(b.el, "opacity", n3(smooth(v))); return; }
+    const incoming = d < 0;
+    const n = b.kids.length;
+    const S = 0.14;                                   // small delay between the lines
+    for (let k = 0; k < n; k++) {
+      const kv = smooth(clamp(v * (1 + (n - 1) * S) - k * S, 0, 1));
+      const kid = b.kids[k];
+      const dx = (1 - kv) * 28 * (incoming ? 1 : -1) * DIR;
+      put(kid, "transform", kv >= 1 ? "none" : "translate(" + n1(dx) + "px,0)");
+      if (kid === b.name) {
+        // the name is wiped in (and out) in reading direction
+        // from 112% (all hidden, glow too) to -12% (all shown); the open side keeps room for the glow
+        const cut = n1((1 - kv) * 124 - 12) + "%", open = "-12%";
+        const cutRight = incoming !== rtl;
+        put(kid, "clipPath", kv >= 1 ? "none" : "inset(-30% " + (cutRight ? cut : open) + " -30% " + (cutRight ? open : cut) + ")");
+      } else {
+        put(kid, "opacity", n3(kv));
+      }
+    }
+  }
+
+  function renderHud(p, iv) {
+    for (let j = 0; j < N; j++) put(segFills[j], "transform", "scaleX(" + n3(clamp(p - j + 1, 0, 1)) + ")");
+    if (intro) {
+      put(intro, "opacity", n3(iv));
+      if (!flat) put(intro, "transform", iv >= 1 ? "none" : "translate(0," + n1(-(1 - iv) * 14) + "px)");
+      intro.classList.toggle("is-off", iv <= 0);
+    }
+    const hv = N > 1 ? 1 - clamp(p / 0.12, 0, 1) : 0;
+    put(hint, "opacity", n3(hv));
+    hint.classList.toggle("is-off", hv <= 0);
+  }
+
+  /* ---------- the current level: focus, screen readers, HUD ---------- */
+  const HAS_INERT = "inert" in HTMLElement.prototype;
+  function setInteractive(b, on) {
+    if (b.on === on) return;
+    b.on = on;
+    b.el.classList.toggle("is-active", on);
+    if (on) b.el.removeAttribute("aria-hidden");
+    else b.el.setAttribute("aria-hidden", "true");
+    if (HAS_INERT) b.el.inert = !on;
+    else b.buttons.forEach((btn) => { if (on) btn.removeAttribute("tabindex"); else btn.setAttribute("tabindex", "-1"); });
+  }
+
+  function setActive(j) {
+    if (j === active) return;
+    const prev = active;
+    active = j;
+    setInteractive(blocks[j], true);
+    blocks[j].el.classList.add("is-on");     // visible, so it can take focus
+    blocks[j].key = null;
+    shown.add(j);
+    // keep keyboard focus in the same place when the level changes under it
+    const focused = document.activeElement;
+    if (prev >= 0 && focused && blocks[prev].el.contains(focused)) {
+      const idx = blocks[prev].buttons.indexOf(focused);
+      const next = blocks[j].buttons[Math.min(Math.max(idx, 0), blocks[j].buttons.length - 1)];
+      if (next) next.focus({ preventScroll: true });
+    }
+    blocks.forEach((b, k) => { if (k !== j) setInteractive(b, false); });
+    const label = tx("hero.level", { n: j + 1, total: N }, "LEVEL {n} / {total}");
+    count.textContent = label;
+    segs.forEach((s, k) => {
+      if (k === j) s.setAttribute("aria-current", "step");
+      else s.removeAttribute("aria-current");
+    });
+    if (!segWrap.contains(document.activeElement)) segs.forEach((s, k) => { s.tabIndex = k === j ? 0 : -1; });
+    // tell screen readers which level is showing, once scrolling settles
+    clearTimeout(liveTimer);
+    if (prev >= 0) liveTimer = setTimeout(() => { live.textContent = label + ": " + levels[j].name; }, 700);
+  }
+
+  /* ---------- scroll loop: one passive listener + requestAnimationFrame ---------- */
+  let raf = 0, cur = -1, lastT = 0, inView = true, destroyed = false;
+  // Where the hero's top edge is on screen. Measured in the scroll event, before the browser starts this
+  // frame's style work, so the frame itself never forces a style or layout update. null = measure in the frame.
+  let topNow = null;
+  // Phones and tablets scroll smoothly by themselves: follow the finger at once, no extra smoothing
+  const TOUCH = !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+  function schedule() { if (!raf && !destroyed) raf = requestAnimationFrame(frame); }
+  function frame(now) {
+    raf = 0;
+    if (destroyed) return;
+    // read once…
+    const top = topNow !== null ? topNow : root.getBoundingClientRect().top;
+    topNow = top;
+    const target = N > 1 ? clamp((stickyTop - top) / stepPx, 0, N - 1) : 0;
+    if (cur < 0 || flat || TOUCH) {
+      cur = target;
+    } else {
+      const dt = lastT ? Math.min(64, Math.max(1, now - lastT)) : 16;
+      cur += (target - cur) * (1 - Math.exp(-dt / SMOOTH_MS));
+      if (Math.abs(target - cur) < 0.0006) cur = target;
+    }
+    lastT = cur === target ? 0 : now;
+    // …then write
+    render(cur);
+    if (cur !== target) schedule();
+  }
+  function onScroll() {
+    if (!inView) { topNow = null; return; }
+    topNow = root.getBoundingClientRect().top;
+    schedule();
+  }
+  let resizeRaf = 0;
+  function onResize() {
+    if (resizeRaf || destroyed) return;
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      // Which level are we on now? (in levels, with the old step length)
+      const before = stepPx;
+      const p = N > 1 ? (stickyTop - root.getBoundingClientRect().top) / before : 0;
+      layout();
+      // Turning the phone changes how far one level is: scroll so we stay on the same level
+      if (N > 1 && p > 0.02 && p < N - 1.02 && Math.abs(stepPx - before) > 1) {
+        const y = window.pageYOffset + root.getBoundingClientRect().top - stickyTop + p * stepPx;
+        window.scrollTo(0, Math.round(y));
+      }
+      cur = -1;
+      topNow = null;
+      schedule();
+    });
+  }
+  // After a long jump, load the photos for wherever we landed (only if the hero is on screen)
+  const offJumpEnd = FE.onJumpEnd ? FE.onJumpEnd(() => {
+    jumpTarget = -1;
+    if (destroyed) return;
+    faces.forEach((f) => { f.stale = true; });
+    if (inView) schedule();
+  }) : null;
+
+  /* ---------- buttons and keys ---------- */
+  function jumpTo(j) {
+    const top = root.getBoundingClientRect().top;
+    const y = (window.pageYOffset || document.documentElement.scrollTop) + top - stickyTop + j * stepPx;
+    const smooth = !FE.reducedMotion();
+    if (smooth && FE.startJump && Math.abs(j - active) > 1) {
+      // Flying past several levels: don't load their photos, only the one we go to (starting now)
+      FE.startJump();
+      jumpTarget = j;
+      goAhead();
+      contentFor(j, null);
+    }
+    window.scrollTo({ top: Math.ceil(y), behavior: smooth ? "smooth" : "auto" });
+  }
+  function onSkip(e) {
+    e.preventDefault();
+    // Go to the first section after the hero (and the trust bar) that is shown; also moves keyboard focus there
+    let next = root.nextElementSibling;
+    while (next && (next.hidden || !next.id || next.id === "trust")) next = next.nextElementSibling;
+    FE.scrollToId(next ? next.id : "main");
+  }
+  function onSegKey(e) {
+    const idx = segs.indexOf(document.activeElement);
+    if (idx < 0) return;
+    const fwd = rtl ? "ArrowLeft" : "ArrowRight";
+    const back = rtl ? "ArrowRight" : "ArrowLeft";
+    let next = -1;
+    if (e.key === fwd) next = Math.min(N - 1, idx + 1);
+    else if (e.key === back) next = Math.max(0, idx - 1);
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = N - 1;
+    if (next < 0) return;
+    e.preventDefault();
+    segs.forEach((s, k) => { s.tabIndex = k === next ? 0 : -1; });
+    segs[next].focus();
+  }
+  // Tapping the box opens the current game (the "Details" button does the same for keyboards).
+  function onBoxClick() {
+    const lv = levels[Math.max(0, active)];
+    if (!lv) return;
+    if (lv.kind === "game") FE.openGame(lv.id);
+    else FE.scrollToId("parties");
+  }
+
+  /* ---------- 3D or flat (reduced motion / no 3D support) ---------- */
+  const mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  const can3d = !!(window.CSS && CSS.supports &&
+    (CSS.supports("transform-style", "preserve-3d") || CSS.supports("-webkit-transform-style", "preserve-3d")));
+  function setMode() {
+    if (destroyed) return;
+    flat = !can3d || !!FE.reducedMotion();
+    root.classList.toggle("fe-hero--flat", flat);
+    root.classList.toggle("fe-hero--3d", !flat);
+    clearWritten();
+    blocks.forEach((b) => { b.key = null; });
+    faces.forEach((f) => {
+      f.stale = true;
+      if (f.side) { f.tint.classList.remove(f.side); f.side = ""; }
+    });
+    layout();
+    cur = -1;
+    topNow = null;
+    schedule();
+  }
+
+  /* ---------- start ---------- */
+  setMode();
+  if (raf) { cancelAnimationFrame(raf); raf = 0; }
+  frame(performance.now());          // draw the first frame right away (no flash)
+  root.classList.add("fe-hero--ready");
+  addedClasses.push("fe-hero--ready", "fe-hero--flat", "fe-hero--3d", "is-live");
+
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onResize, { passive: true });
+  window.addEventListener("orientationchange", onResize, { passive: true });
+  if (mq) {
+    if (mq.addEventListener) mq.addEventListener("change", setMode);
+    else if (mq.addListener) mq.addListener(setMode);
+  }
+  let ro = null, io = null;
+  if (window.ResizeObserver) {
+    ro = new ResizeObserver(onResize);
+    ro.observe(stage);
+    ro.observe(scene);
+    // the announcement bar above the hero can change height (or be closed): measure again
+    const above = document.getElementById("announce");
+    if (above) ro.observe(above);
+  }
+  if (window.IntersectionObserver) {
+    io = new IntersectionObserver((entries) => {
+      inView = entries[entries.length - 1].isIntersecting;
+      root.classList.toggle("is-live", inView);   // turns on will-change only while the hero is on screen
+      if (inView) { cur = -1; topNow = null; schedule(); }
+    }, { rootMargin: "120px 0px" });
+    io.observe(root);
+  } else {
+    root.classList.add("is-live");
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(onResize, () => {});
+  if (!levels[0].media) goAhead();
+
+  return {
+    destroy() {
+      destroyed = true;
+      if (raf) cancelAnimationFrame(raf);
+      if (resizeRaf) cancelAnimationFrame(resizeRaf);
+      clearTimeout(liveTimer);
+      clearTimeout(aheadTimer);
+      if (offJumpEnd) offJumpEnd();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
+      if (mq) {
+        if (mq.removeEventListener) mq.removeEventListener("change", setMode);
+        else if (mq.removeListener) mq.removeListener(setMode);
+      }
+      if (ro) ro.disconnect();
+      if (io) io.disconnect();
+      while (root.firstChild) root.removeChild(root.firstChild);
+      addedClasses.forEach((c) => root.classList.remove(c));
+      root.style.removeProperty("--fe-n");
+    }
+  };
+}
+/* ---- Scroll hero (end) ---- */
+
+  /* ---------------------------------------------------------------------------
+     8. GAME TYPES AND BADGES (used by the scroll hero and the game popup)
   --------------------------------------------------------------------------- */
   const CATS = ["vr", "laser-tag", "interactive", "arcade"];
   const BADGES = ["new", "popular", "soon", "closed"];
@@ -1101,9 +1519,9 @@
     const steps = (m.pushed ? 1 : 0) + (m.lightboxPushed ? 1 : 0);
     if (!silent && steps) { m.closingByBack = true; history.go(-steps); }
     // Keyboard focus goes back to what opened the popup. If the page was opened on /g/<id>
-    // (nothing opened it), it goes to that game's card, else to the main content.
+    // (nothing opened it), it goes to the Details button of the scroll hero level on screen, else to the main content.
     const tries = [m.opener && m.opener !== doc.body && doc.contains(m.opener) ? m.opener : null,
-      m.gameId ? doc.getElementById("fe-tab-" + m.gameId) : null, $("#main")];
+      m.gameId ? $(".fe-hero__level.is-on .fe-hero__btn--ghost") : null, $("#main")];
     for (let i = 0; i < tries.length; i++) {
       const el = tries[i];
       if (!el) continue;
@@ -1312,7 +1730,6 @@
     const g = gameById(id);
     if (!g) return false;
     if (activeModal && activeModal.kind === "game" && activeGameId === id) return true;
-    if (pick.id !== id) selectGame(id);   // the games screen shows the same game behind the popup
     const content = buildGamePopup(g);
     activeGameId = id;
     const m = openModal(content, {
@@ -1920,11 +2337,13 @@
         h("div", { class: "fe-rsum__actions" }, [writeBtn, googleBtn])
       ]);
     }
+    // Written reviews and review screenshots are shown together, as one set of reviews
     const shots = reviewShots();
+    const entries = mixReviews(list, shots);
     let cards;
-    if (list.length) cards = h("div", { class: "fe-reviews__grid", id: "fe-reviews-grid" }, list.slice(0, reviewsShown).map(reviewCard));
-    // Only screenshots (no written reviews yet): no "No reviews yet" box, just the buttons
-    else if (shots.length) cards = (writeBtn || googleBtn) ? h("div", { class: "fe-rsum__actions fe-reveal" }, [writeBtn, googleBtn]) : null;
+    if (entries.length) cards = h("div", { class: "fe-reviews__grid", id: "fe-reviews-grid" }, entries.slice(0, reviewsShown).map(function (x, i) {
+      return x.shot ? shotCard(x.shot, x.n, i) : reviewCard(x.review, i);
+    }));
     else cards = h("div", { class: "fe-empty fe-frame fe-reveal" }, [
       h("span", { class: "fe-empty__icon" }, icon("star")),
       h("p", { text: t("reviews.empty") }),
@@ -1933,67 +2352,37 @@
     append(box, [
       sectionHead("reviews", "reviews.title", "reviews.subtitle"),
       summary,
+      // Only screenshots (no written reviews yet): the buttons go above them
+      !list.length && shots.length && (writeBtn || googleBtn) ? h("div", { class: "fe-rsum__actions fe-reveal" }, [writeBtn, googleBtn]) : null,
       cards,
-      list.length > reviewsShown ? h("div", { class: "fe-more" },
-        h("button", { class: "fe-btn fe-btn--ghost", type: "button", "data-action": "more-reviews" }, t("reviews.more"))) : null,
-      shots.length ? shotsStrip(shots) : null
+      entries.length > reviewsShown ? h("div", { class: "fe-more" },
+        h("button", { class: "fe-btn fe-btn--ghost", type: "button", "data-action": "more-reviews" }, t("reviews.more"))) : null
     ]);
-    const track = $(".fe-shots__track", box);
-    if (track) syncShots(track);
   }
 
-  // Screenshots of reviews (from Google, Instagram, WhatsApp…): a row you can swipe, each opens full screen
+  // Screenshots of reviews (from Google, Instagram, WhatsApp…). Each one is a review card of its own;
+  // pressing it shows it full screen.
   function reviewShots() {
     return arr(S.reviewShots.images).filter(function (m) { return isObj(m) && m.type === "image" && isRealMedia(m.src); });
   }
   function shotAlt(m, i) { return L(m.alt).trim() || t("reviews.shotAlt", { n: i + 1 }); }
-  function shotsStrip(shots) {
-    const title = L(S.reviewShots.title).trim() || t("reviews.shotsTitle");
-    const arrow = function (dir) {
-      return h("button", { class: "fe-shots__nav", type: "button", "data-action": "shots-" + dir, "aria-label": t(dir === "prev" ? "a11y.prev" : "a11y.next"), "aria-controls": "fe-shots-track" }, icon(dir));
-    };
-    const track = h("ul", { class: "fe-shots__track", id: "fe-shots-track", "aria-labelledby": "fe-shots-title" }, shots.map(function (m, i) {
-      const alt = shotAlt(m, i);
-      const known = isNum(m.w) && isNum(m.h) && m.w > 0 && m.h > 0;
-      const r = known ? clamp(m.w / m.h, 0.3, 3) : 0.5;
-      // On screen: up to 384 px high (320 px on phones) and up to 544 px wide (80% of a phone screen)
-      const sizes = "(min-width: 760px) " + Math.round(Math.min(384 * r, 544)) + "px, " + Math.round(Math.min(320 * r, 312)) + "px";
-      return h("li", { class: "fe-shots__item", style: { "--r": String(Math.round(r * 1000) / 1000) } },
-        h("button", { class: "fe-shots__btn", type: "button", "data-action": "review-shot", "data-i": i, "aria-label": t("game.fullscreen") + ": " + alt },
-          img(m, { alt: alt, sizes: sizes })));
-    }));
-    let raf = 0;
-    track.addEventListener("scroll", function () {
-      if (raf) return;
-      raf = requestAnimationFrame(function () { raf = 0; syncShots(track); });
-    }, { passive: true });
-    return h("div", { class: "fe-shots fe-reveal" }, [
-      h("div", { class: "fe-shots__head" }, [
-        h("h3", { class: "fe-shots__title", id: "fe-shots-title", text: title }),
-        h("div", { class: "fe-shots__navs" }, [arrow("prev"), arrow("next")])
-      ]),
-      track
-    ]);
-  }
-  // Arrows only when the row is wider than the screen; at either end that arrow is switched off.
-  // (In Arabic the row starts on the right and scrollLeft counts down from 0.)
-  function syncShots(track) {
-    const wrap = track.closest(".fe-shots");
-    if (!wrap) return;
-    const max = track.scrollWidth - track.clientWidth;
-    const pos = Math.abs(track.scrollLeft);
-    wrap.classList.toggle("is-scrollable", max > 4);
-    $$(".fe-shots__nav", wrap).forEach(function (b) {
-      const off = b.getAttribute("data-action") === "shots-prev" ? pos < 4 : pos > max - 4;
-      b.setAttribute("aria-disabled", off ? "true" : "false");
+  // Spread the screenshots evenly between the written reviews (the first one after the 2nd review)
+  function mixReviews(list, shots) {
+    const out = list.map(function (r) { return { review: r }; });
+    const gap = shots.length ? Math.max(2, Math.round(list.length / (shots.length + 1))) : 0;
+    shots.forEach(function (m, k) {
+      out.splice(Math.min(out.length, (k + 1) * gap + k), 0, { shot: m, n: k });
     });
+    return out;
   }
-  function scrollShots(btn, dir) {
-    const wrap = btn.closest(".fe-shots");
-    const track = wrap && $(".fe-shots__track", wrap);
-    if (!track || btn.getAttribute("aria-disabled") === "true") return;
-    const step = Math.max(160, track.clientWidth * 0.8) * dir * (LANG === "ar" ? -1 : 1);
-    track.scrollBy({ left: step, behavior: reducedMotion() ? "auto" : "smooth" });
+  function shotCard(m, n, i) {
+    const alt = shotAlt(m, n);
+    // Column width: the whole screen on phones, half from 700 px, a third from 1100 px (max ~400 px)
+    return h("article", { class: "fe-review fe-review--shot fe-reveal", style: { "--i": i % REVIEWS_STEP } },
+      h("button", { class: "fe-review__shot", type: "button", "data-action": "review-shot", "data-i": n, "aria-label": t("game.fullscreen") + ": " + alt }, [
+        img(m, { alt: alt, sizes: "(min-width: 1100px) 400px, (min-width: 700px) 50vw, 100vw" }),
+        h("span", { class: "fe-review__zoom", "aria-hidden": "true" }, icon("expand"))
+      ]));
   }
   function openShot(btn) {
     const i = +btn.getAttribute("data-i");
@@ -2003,11 +2392,6 @@
     try { btn.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
     openPicture(m, shotAlt(m, i));
   }
-  let shotsResize = 0;
-  window.addEventListener("resize", function () {
-    clearTimeout(shotsResize);
-    shotsResize = setTimeout(function () { const tr = $(".fe-shots__track"); if (tr) syncShots(tr); }, 150);
-  });
   function moreReviews() {
     const before = reviewsShown;
     reviewsShown += REVIEWS_STEP;
@@ -2420,20 +2804,20 @@
     if (activeModal && !(history.state && history.state.feModal === activeModal.kind)) closeModal(true);
     if (r.type === "party" && first) {
       if (packageById(r.id)) choosePackage(r.id, false);
-      // Wait for the page to lay itself out, then go to the parties
+      // Wait for the hero to size itself, then go to the parties
       requestAnimationFrame(function () { requestAnimationFrame(function () { scrollToId("parties", false); }); });
     }
   }
   window.addEventListener("popstate", function () { applyRoute(false); });
 
   /* ---------------------------------------------------------------------------
-     16. START: build every section and wire up the clicks
+     16. START: build every section, wire up the clicks, start the hero
   --------------------------------------------------------------------------- */
   function safe(fn) { try { fn(); } catch (e) { console.error("Fresheye:", e); } }
   let rendered = false;
-  // What is on screen at the very start (header, announcement and the games screen),
+  // What is on screen at the very start (header and announcement; the hero builds itself),
   // and everything further down the page
-  const RENDER_FIRST = [updateMeta, renderHeader, renderAnnouncement, renderGames];
+  const RENDER_FIRST = [updateMeta, renderHeader, renderAnnouncement];
   const RENDER_REST = [renderTrust, renderParties, renderPlanner, renderHours, renderReviews,
     renderBook, renderFaq, renderContact, renderFooter, renderFab];
   function renderAll() {
@@ -2468,6 +2852,18 @@
     }, 2000);
   }
 
+  let heroApi = null;
+  function startHero() {
+    if (heroApi && typeof heroApi.destroy === "function") { try { heroApi.destroy(); } catch (e) { console.error(e); } }
+    heroApi = null;
+    const hero = $("#hero");
+    if (typeof initHero === "function") {
+      try { heroApi = initHero(FE) || null; } catch (e) { console.error("Fresheye hero:", e); }
+    }
+    // The page keeps room for the hero before it starts; if it couldn't start, give that room back
+    if (hero) hero.classList.toggle("fe-hero--failed", !heroApi);
+  }
+
   // One click handler for the whole page
   doc.addEventListener("click", function (e) {
     const el = e.target.closest ? e.target : e.target.parentElement;
@@ -2483,8 +2879,6 @@
       if (a === "lightbox" && modal && !modal.classList.contains("is-lightbox")) { enterLightbox(modal); return; }
       if (a === "lightbox-exit") { if (activeModal && activeModal.kind === "picture") requestClose(); else if (modal) exitLightbox(modal); return; }
       if (a === "share") { shareGame(x.getAttribute("data-id"), x); return; }
-      if (a === "box-open") { if (!swiped && pick.id) openGame(pick.id, { push: true }); swiped = false; return; }
-      if (a === "photo-prev" || a === "photo-next") { stepPhoto(a === "photo-next" ? 1 : -1); return; }
       if (a === "poster") {
         openPicture({ type: "image", src: S.party.poster, thumb: null, poster: null, w: null, h: null, alt: null }, t("party.poster.title"));
         return;
@@ -2492,7 +2886,6 @@
       if (a === "write-review") { openReviewForm(); return; }
       if (a === "more-reviews") { moreReviews(); return; }
       if (a === "review-shot") { openShot(x); return; }
-      if (a === "shots-prev" || a === "shots-next") { scrollShots(x, a === "shots-next" ? 1 : -1); return; }
       return;
     }
     if ((x = el.closest("[data-scroll]"))) {
@@ -2501,9 +2894,7 @@
       scrollToId(x.getAttribute("data-scroll"));
       return;
     }
-    if ((x = el.closest("[data-pick]"))) { selectGame(x.getAttribute("data-pick"), e.detail === 0 ? true : "tap"); return; }
     if ((x = el.closest("[data-game]"))) { openGame(x.getAttribute("data-game"), { push: true }); return; }
-    if ((x = el.closest("[data-filter]"))) { setFilter(x.getAttribute("data-filter")); return; }
     if ((x = el.closest("[data-package]"))) { choosePackage(x.getAttribute("data-package"), true); return; }
     if ((x = el.closest("[data-kids]"))) {
       const lim = kidsLimits();
@@ -2534,7 +2925,7 @@
 
   // The header gets a solid background once the page is scrolled
   // Read the scroll position in the scroll event itself and only write in the next frame: reading it inside
-  // the frame (after other code has changed the page) would make the browser redo the layout early.
+  // the frame (after the hero has moved things) would make the browser redo the layout early.
   let scrolled = null, wantScrolled = false, scrollRaf = 0;
   function onScrollHeader() {
     wantScrolled = window.pageYOffset > 8;
@@ -2546,20 +2937,21 @@
   }
   window.addEventListener("scroll", onScrollHeader, { passive: true });
 
-  // The floating WhatsApp button waits until the games screen has scrolled by (it has its own Book button)
-  function watchGamesForFab() {
-    const games = $("#games");
-    if (!games || !window.IntersectionObserver) return;
+  // The floating WhatsApp button waits until the hero has scrolled by (the hero has its own Book buttons)
+  function watchHeroForFab() {
+    const hero = $("#hero");
+    if (!hero || !window.IntersectionObserver) return;
     new IntersectionObserver(function (entries) {
       const en = entries[entries.length - 1];
-      root.classList.toggle("fe-fab-off", en.isIntersecting && games.offsetHeight > 0);
-    }, { rootMargin: "0px 0px -45% 0px" }).observe(games);
+      root.classList.toggle("fe-fab-off", en.isIntersecting && hero.offsetHeight > 0);
+    }, { rootMargin: "0px 0px -45% 0px" }).observe(hero);
   }
 
   function init() {
-    // First the top of the page and the games screen, then (a moment later, so the phone can show the
+    // First the top of the page and the hero, then (a moment later, so the phone can show the
     // first screen sooner) every section further down
     RENDER_FIRST.forEach(safe);
+    startHero();
     onScrollHeader();
     setTimeout(function () {
       RENDER_REST.forEach(safe);
@@ -2567,7 +2959,7 @@
       updateStatus();
       observeReveals(false);
       rendered = true;
-      watchGamesForFab();
+      watchHeroForFab();
       applyRoute(true);
       root.classList.add("fe-ready");
       // Keep the "Open now" badge correct: every minute, and when the visitor comes back to the tab
