@@ -637,6 +637,13 @@ function validateReviewShots(v) {
   });
 }
 
+// Photos and videos of past birthday parties. The first one is the main photo.
+function validatePartyGallery(v) {
+  return partial(v, "Birthday photos", {
+    media: (x) => mediaList(x, "Birthday photo"),
+  });
+}
+
 const SETTING_VALIDATORS = {
   brand: validateBrand,
   contact: validateContact,
@@ -646,6 +653,7 @@ const SETTING_VALIDATORS = {
   trust: validateTrust,
   hero: validateHero,
   party: validateParty,
+  partyGallery: validatePartyGallery,
   hours: validateHours,
   faq: validateFaq,
   steps: validateSteps,

@@ -72,6 +72,18 @@ throws(() => mediaRef("media/123e4567-e89b-42d3-a456-426614174000.mp4", "x", { k
 throws(() => validateSetting("announcement", { link: "javascript:alert(1)" }), "announcement link javascript:");
 throws(() => validateSetting("contact", { mapsUrl: "http://maps.example" }), "maps link must be https");
 {
+  const pg = validateSetting("partyGallery", { media: [
+    { type: "video", src: "media/123e4567-e89b-42d3-a456-426614174000.mp4", poster: "media/123e4567-e89b-42d3-a456-426614174001.jpg", thumb: null, w: 1280, h: 720, alt: null },
+    { type: "image", src: "images/party/party-02.jpg", thumb: "images/party/party-02-sm.jpg", w: 1600, h: 900, alt: { en: "Cake time", ar: "" } },
+  ], junk: 1 });
+  ok(pg.media.length === 2 && pg.media[0].type === "video" && pg.media[1].alt.en === "Cake time" && !("junk" in pg), "birthday photos: photos and videos", pg);
+  ok(validateSetting("partyGallery", { media: [] }).media.length === 0, "birthday photos can be empty");
+  throws(() => validateSetting("partyGallery", { media: [{ type: "image", src: "https://evil.example/x.jpg" }] }), "birthday photo from another site");
+  throws(() => validateSetting("partyGallery", { media: [{ type: "image", src: "../secret.jpg" }] }), "birthday photo path with ..");
+  throws(() => validateSetting("partyGallery", { media: new Array(41).fill({ type: "image", src: "images/party/party-01.jpg" }) }), "41 birthday photos refused");
+  ok(defaults.hero.final.image === null && defaults.partyGallery.media[0].src === "images/party/party-01.jpg", "the last hero level uses the main birthday photo by default");
+}
+{
   const c = validateSetting("contact", { tiktok: "https://www.tiktok.com/@fresheye_jo?lang=en", facebook: " https://www.facebook.com/fresheye.jo " });
   ok(c.tiktok === "fresheye_jo" && c.facebook === "https://www.facebook.com/fresheye.jo", "TikTok link → name, Facebook link kept", c);
   ok(validateSetting("contact", { tiktok: "@fresheye_jo", facebook: "" }).facebook === "" && validateSetting("contact", { tiktok: "@fresheye_jo" }).tiktok === "fresheye_jo", "TikTok @name, empty Facebook");

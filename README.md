@@ -283,7 +283,7 @@ The scroll hero is the big moving part at the top of the home page. Scrolling sw
 - **Order:** drag the levels, or use **↑ ↓**. To take a game off the website, hide it (Games → **Hide**). There's room for 19 games.
 - **Details:** each level has a **Details** button that opens the game window with all its photos, the description and the prices.
 - **Picture:** press **Change picture** on a level to pick another of that game's photos, or to upload one. If you don't pick one, the game's card photo is used.
-- **Last level, Birthday parties:** its title, text, button (keep it short: up to 20 letters) and picture.
+- **Last level, Birthday parties:** its title, text, button (keep it short: up to 20 letters) and picture. If no picture is chosen, the **main birthday photo** is used (Packages & parties → **Birthday photos**). To go back to it, press **Remove (use the main birthday photo)**.
 - Then press **Save changes** under the box.
 - You can also pick a game's picture inside the game's editor (**Picture in the scroll hero**), then **Save game**.
 
@@ -294,7 +294,13 @@ The scroll hero is the big moving part at the top of the home page. Scrolling sw
   - what's included (**+ Add a line**, up to 10 lines)
   - an optional description
   - labels and photos
-- **Extras, rules & planner** (the other button at the top of the tab), then **Save changes** at the bottom:
+- **Birthday photos** (button at the top of the tab): photos and videos of past parties at Fresheye. They show at the top of the birthday section on the website.
+  - Press **+ Add photos or videos**, pick them, then press **Save changes**.
+  - The first photo is the **Main photo**: it shows big when the page opens, and on the last level of the scroll hero. Press **Make main photo** under another photo to change it.
+  - Visitors tap the small photos to see each one big, and tap the big photo to see them all full screen.
+  - Change the order with the arrows or the dotted handle; **✕** removes one. Up to 40.
+  - Only use photos where you have the parents' permission for every child whose face can be recognised.
+- **Extras, rules & planner** (the third button at the top of the tab), then **Save changes** at the bottom:
   - **Extras:** balloons and decorations (+35 JOD per party) and face painting (+2 JOD per kid). Change the prices, or press **+ Add an extra**.
   - **Party rules:** add, edit and reorder them, in English and Arabic. Write **{time}** where the time parties must end by should go, and **{hours}** for the longest party. The website fills them in from the planner settings, so a rule like "Parties last up to {hours} hours and must end by {time}." stays right when you change those settings.
   - **Party poster:** the picture behind the **See the poster** button. Upload a new one, press **Remove poster (hides the button)**, or **Use the starting picture**. If the poster shows prices, change it when your prices change.
@@ -541,7 +547,7 @@ The rules all the code follows are in `CONTRACTS.md`: plain HTML, CSS and JS, no
 | `index.html` | The public page. Everything on it is built from data by `js/app.js`. Opening it by double-click works too: it then uses `data/*.js`. |
 | `404.html` | "Page not found" page (static, absolute paths, no inline scripts). |
 | `css/style.css` | Public-site styles, including the scroll hero (section 9) and the All games page (section 10b). |
-| `js/app.js` | Public-site code: rendering, the scroll hero with its arrows (section 7), game popup, the All games page (section 13b, `/games`), party planner, hours, reviews, footer links. |
+| `js/app.js` | Public-site code: rendering, the scroll hero with its arrows (section 7), game popup, the All games page (section 13b, `/games`), birthday photos and party planner, hours, reviews, footer links. |
 | `admin/index.html`, `admin/admin.js`, `admin/admin.css` | The admin page (strict CSP: no inline styles or scripts). |
 | `data/config.js` | Starting settings: brand, contact, texts (EN + AR), trust bar, hero, party, hours, FAQ, steps, features. |
 | `data/games.js`, `data/packages.js`, `data/reviews.js` | Starting games, packages and reviews. "Copy my current website content" imports them into D1. |

@@ -183,6 +183,8 @@
       "game.prices": { en: "Prices", ar: "الأسعار" },
       "game.noMedia": { en: "Photos coming soon", ar: "الصور قريبًا" },
       "party.poster.title": { en: "Birthday party poster", ar: "بوستر حفلات أعياد الميلاد" },
+      "party.galleryTitle": { en: "From our past parties", ar: "من حفلاتنا السابقة" },
+      "party.galleryPhoto": { en: "Party photo {n} of {total}", ar: "صورة الحفلة {n} من {total}" },
       "hero.levels": { en: "Levels", ar: "المستويات" },
       "a11y.breadcrumb": { en: "You are here", ar: "أنت هنا" },
 
@@ -302,7 +304,7 @@
           ar: "ليزر تاغ وألعاب VR وغيرها… بحفلة وحدة رح يضلّوا يحكوا عنها لشهور."
         },
         button: { en: "Book now", ar: "احجز هلّأ" },
-        image: "images/party/party-01.jpg"
+        image: null                              /* null = the main birthday photo (the first one in partyGallery) */
       }
     },
 
@@ -482,6 +484,18 @@
         }
       }
     ],
+
+    /* Photos and videos of past birthday parties, shown in the birthday section. The first one is the main photo:
+       it shows big by default (and on the scroll hero's last level, unless another picture is chosen there). */
+    partyGallery: {
+      media: [
+        { type: "image", src: "images/party/party-01.jpg", thumb: "images/party/party-01-sm.jpg", poster: null, w: 900, h: 1600, alt: null },
+        { type: "image", src: "images/party/party-02.jpg", thumb: "images/party/party-02-sm.jpg", poster: null, w: 1600, h: 900, alt: null },
+        { type: "image", src: "images/party/party-03.jpg", thumb: "images/party/party-03-sm.jpg", poster: null, w: 1200, h: 1600, alt: null },
+        { type: "image", src: "images/party/party-04.jpg", thumb: "images/party/party-04-sm.jpg", poster: null, w: 1600, h: 900, alt: null },
+        { type: "image", src: "images/party/party-05.jpg", thumb: "images/party/party-05-sm.jpg", poster: null, w: 1200, h: 1600, alt: null }
+      ]
+    },
 
     /* Switches */
     features: { hidePrices: false, reviewForm: true, showReviews: true },

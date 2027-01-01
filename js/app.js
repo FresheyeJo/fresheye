@@ -159,11 +159,12 @@
     }
     // Make sure every part exists, so a missing setting never breaks the page.
     const s = d.settings;
-    ["brand", "contact", "seo", "announcement", "texts", "hero", "party", "hours", "features", "reviewShots"].forEach(function (k) {
+    ["brand", "contact", "seo", "announcement", "texts", "hero", "party", "partyGallery", "hours", "features", "reviewShots"].forEach(function (k) {
       if (!isObj(s[k])) s[k] = {};
     });
     ["trust", "faq", "steps"].forEach(function (k) { if (!Array.isArray(s[k])) s[k] = []; });
     if (!Array.isArray(s.reviewShots.images)) s.reviewShots.images = [];
+    if (!Array.isArray(s.partyGallery.media)) s.partyGallery.media = [];
     if (!isObj(s.hours.weekly)) s.hours.weekly = {};
     if (!Array.isArray(s.hours.special)) s.hours.special = [];
     if (!isObj(s.party.kids)) s.party.kids = {};
@@ -879,7 +880,10 @@ function initHero(FE) {
     });
   });
   const fin = heroCfg.final || {};
+  // The last level's picture: the one chosen for it, else the main birthday photo, else a package photo
   const partyPool = [];
+  const gallery = (settings.partyGallery || {}).media;
+  if (Array.isArray(gallery)) partyPool.push(...gallery);
   (Array.isArray(data.packages) ? data.packages : []).forEach((p) => { if (p && Array.isArray(p.media)) partyPool.push(...p.media); });
   levels.push({
     kind: "final",
@@ -1949,7 +1953,59 @@ function initHero(FE) {
   function partyRules() { return arr(S.party.rules).filter(function (x) { return L(x); }); }
   // The poster shows prices, so it is not offered when prices are hidden
   function partyPoster() { return !S.features.hidePrices && isRealMedia(S.party.poster) ? S.party.poster : null; }
-  function partiesOn() { return DATA.packages.length > 0 || partyExtras().length > 0 || partyRules().length > 0 || !!partyPoster(); }
+  function partiesOn() { return DATA.packages.length > 0 || partyExtras().length > 0 || partyRules().length > 0 || !!partyPoster() || partyMedia().length > 0; }
+
+  // Photos and videos of past parties (settings.partyGallery). The main photo (the first photo) shows big
+  // at first; tapping a small one shows it big instead; tapping the big one shows them all full screen.
+  function partyMedia() { return galleryItems(S.partyGallery.media); }
+  let partyShown = -1;
+  function partyAlt(items, i) { return L(items[i].alt) || t("party.galleryPhoto", { n: i + 1, total: items.length }); }
+  function partyBig(items, i) {
+    const m = items[i];
+    const sizes = "(min-width: 1100px) 1000px, 100vw";
+    const back = img(m, { alt: "", sizes: sizes, className: "fe-pgal__bg" });
+    back.setAttribute("aria-hidden", "true");
+    return h("button", { class: "fe-pgal__big", type: "button", "data-action": "party-photo", "aria-label": t("game.fullscreen") + ": " + partyAlt(items, i) }, [
+      back,
+      img(m, { alt: "", sizes: sizes, className: "fe-pgal__img" }),
+      m.type === "video" ? h("span", { class: "fe-gd__play", "aria-hidden": "true" }, icon("play")) : null,
+      items.length > 1 ? h("span", { class: "fe-gd__count", "aria-hidden": "true" }, [icon("camera"), (i + 1) + " / " + items.length]) : null
+    ]);
+  }
+  function partyGallery() {
+    const items = partyMedia();
+    if (!items.length) return null;
+    const main = Math.max(0, items.findIndex(function (m) { return m.type === "image"; }));
+    if (partyShown < 0 || partyShown >= items.length) partyShown = main;
+    return h("div", { class: "fe-pgal fe-reveal" }, [
+      h("h3", { class: "fe-pgal__title" }, [icon("camera"), t("party.galleryTitle")]),
+      h("div", { class: "fe-pgal__main" }, partyBig(items, partyShown)),
+      items.length > 1 ? h("ul", { class: "fe-pgal__thumbs" }, items.map(function (m, i) {
+        return h("li", null, h("button", { class: "fe-pgal__thumb", type: "button", "data-action": "party-pick", "data-i": String(i),
+          "aria-pressed": i === partyShown ? "true" : "false", "aria-label": partyAlt(items, i) }, [
+          img(m, { alt: "", sizes: "104px" }),
+          m.type === "video" ? h("span", { class: "fe-gd__play", "aria-hidden": "true" }, icon("play")) : null
+        ]));
+      })) : null
+    ]);
+  }
+  function pickPartyPhoto(i) {
+    const items = partyMedia();
+    const box = $(".fe-pgal__main");
+    if (!items[i] || !box) return;
+    partyShown = i;
+    append(clear(box), partyBig(items, i));
+    $$(".fe-pgal__thumb").forEach(function (b, k) { b.setAttribute("aria-pressed", k === i ? "true" : "false"); });
+  }
+  function openPartyPhotos() {
+    const items = partyMedia();
+    if (!items.length) return;
+    const g = buildGallery(items, t("party.galleryTitle"));
+    openModal(h("div", { class: "fe-pop fe-pop--picture" }, g), {
+      kind: "picture", label: t("party.galleryTitle"), className: "fe-modal--picture is-lightbox", focus: $(".fe-gallery__exit", g)
+    });
+    if (partyShown > 0) galleryGo(g, partyShown, true);
+  }
   function renderParties() {
     const box = clear($('[data-fe="parties"]'));
     if (!box) return;
@@ -1960,6 +2016,7 @@ function initHero(FE) {
     const poster = partyPoster();
     append(box, [
       sectionHead("parties", "party.title", "party.subtitle"),
+      partyGallery(),
       DATA.packages.length ? h("div", { class: "fe-grid fe-pkgs" }, DATA.packages.map(packageCard)) : null,
       (extras.length || rules.length || poster) ? h("div", { class: "fe-party-info" }, [
         extras.length ? h("div", { class: "fe-info fe-frame fe-reveal" }, [
@@ -3106,6 +3163,8 @@ function initHero(FE) {
       if (a === "write-review") { openReviewForm(); return; }
       if (a === "more-reviews") { moreReviews(); return; }
       if (a === "review-shot") { openShot(x); return; }
+      if (a === "party-pick") { pickPartyPhoto(+x.getAttribute("data-i")); return; }
+      if (a === "party-photo") { openPartyPhotos(); return; }
       return;
     }
     if ((x = el.closest("[data-scroll]"))) {

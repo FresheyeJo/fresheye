@@ -2104,6 +2104,53 @@ html[data-fe-page="games"] #faq { display: none !important; }
 /* ---------------------------------------------------------------------------
    11. BIRTHDAY PACKAGES AND PARTY PLANNER
 --------------------------------------------------------------------------- */
+/* Photos of past parties: the main photo big (the whole photo, over a blurred copy of itself), small ones below */
+.fe-pgal { display: grid; gap: .75rem; max-width: 1000px; margin: 0 auto clamp(2.25rem, 6vw, 3.5rem); }
+.fe-pgal__title { display: flex; align-items: center; gap: .5rem; font-size: 1.125rem; font-weight: 800; color: #fff; }
+.fe-pgal__title .fe-ico { color: var(--fe-magenta-text); }
+.fe-pgal__main { min-width: 0; }
+.fe-pgal__big {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: zoom-in;
+  box-shadow: 0 0 0 1px rgba(216,11,216,.45), 0 18px 50px -18px rgba(216,11,216,.6);
+}
+@media (max-width: 699px) { .fe-pgal__big { aspect-ratio: 4 / 3; } }
+.fe-pgal__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(22px) brightness(.45) saturate(1.2); transform: scale(1.15); }
+.fe-pgal__img { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; }
+.fe-pgal__thumbs { display: flex; gap: .5rem; margin: 0; padding: .25rem .125rem .5rem; list-style: none; overflow-x: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.fe-pgal__thumb {
+  position: relative;
+  flex: none;
+  display: block;
+  width: 84px;
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+  opacity: .65;
+  box-shadow: 0 0 0 1px var(--line);
+  transition: opacity .2s, box-shadow .2s;
+}
+@media (min-width: 700px) { .fe-pgal__thumb { width: 104px; } }
+.fe-pgal__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.fe-pgal__thumb .fe-gd__play { width: 32px; height: 32px; }
+.fe-pgal__thumb[aria-pressed="true"] { opacity: 1; box-shadow: 0 0 0 2px var(--fe-cyan), 0 0 14px rgba(0,189,255,.5); }
+@media (hover: hover) { .fe-pgal__thumb:hover { opacity: 1; } }
+.fe-pgal__big:focus-visible, .fe-pgal__thumb:focus-visible { outline: 3px solid var(--fe-cyan-text); outline-offset: 3px; }
+
 .fe-pkgs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
 .fe-pkg {
   align-items: center;

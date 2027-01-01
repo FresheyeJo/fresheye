@@ -347,6 +347,28 @@ async function main() {
   await admin("DELETE", "/api/admin/settings/hero");
   check((await req("GET", `/${upPng.data.key}`)).status === 404, "resetting a setting deletes media nobody uses");
 
+  // ---------- Birthday photos (setting "partyGallery"; default from data/config.js) ----------
+  {
+    await import("../data/config.js");
+    const DEF = globalThis.FRESHEYE_DEFAULTS.partyGallery;
+    const s0 = await req("GET", "/api/site");
+    check(s0.status === 200 && JSON.stringify(s0.data.settings.partyGallery) === JSON.stringify(DEF) && DEF.media.length === 5, "partyGallery default in /api/site", s0.data && s0.data.settings.partyGallery);
+    const up1 = await upload("image", makeJpeg("PARTY-1"));
+    const value = { media: [{ type: "image", src: up1.data.key, thumb: null, poster: null, w: 1600, h: 1200, alt: null }, DEF.media[1]] };
+    const anon = await req("PUT", "/api/admin/settings/partyGallery", { json: { value } });
+    check(anon.status === 401, "partyGallery: anonymous PUT refused", anon.status);
+    const cross = await admin("PUT", "/api/admin/settings/partyGallery", { json: { value }, origin: "https://evil.example" });
+    check(cross.status === 403, "partyGallery: PUT from another site refused", cross.status);
+    const put = await admin("PUT", "/api/admin/settings/partyGallery", { json: { value } });
+    check(put.status === 200 && put.data.value.media.length === 2 && put.data.value.media[0].src === up1.data.key, "partyGallery saved (new main photo first)", put.data);
+    const s1 = await req("GET", "/api/site");
+    check(s1.data.settings.partyGallery.media[0].src === up1.data.key, "/api/site shows the saved birthday photos");
+    const bad = await admin("PUT", "/api/admin/settings/partyGallery", { json: { value: { media: [{ type: "image", src: "javascript:alert(1)" }] } } });
+    check(bad.status === 400, "partyGallery: bad file path → 400", bad.status);
+    const reset = await admin("DELETE", "/api/admin/settings/partyGallery");
+    check(reset.status === 200 && reset.data.settings.partyGallery.media.length === 5, "partyGallery reset to the starting photos", reset.status);
+  }
+
   // ---------- Review screenshots (setting "reviewShots": new key; default from data/config.js) ----------
   await import("../data/config.js");
   const DEFAULT_SHOTS = globalThis.FRESHEYE_DEFAULTS.reviewShots;

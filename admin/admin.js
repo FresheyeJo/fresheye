@@ -1226,8 +1226,10 @@
   // Photos and videos of one game or package: upload (several at once), remove, reorder.
   // Works on o.items (the editor's list). The first photo is the card photo.
   // o: {items, onChange(what, mediaItem), allowVideo, saveName (the editor's Save button text)}
+  // o: {items, saveName, onChange(what, m), allowVideo, mainLabel ("Card photo"), makeMainText ("Make card photo"), emptyText}
   function mediaManager(o) {
     const items = o.items;
+    const mainLabel = o.mainLabel || "Card photo";
     const allowVideo = o.allowVideo !== false;
     const saveName = "\"" + (o.saveName || "Save") + "\"";
     let doneOk = 0, doneFail = 0; // counts for the "upload finished" message
@@ -1344,7 +1346,7 @@
           h("div", { class: "media-pic" }, [
             pic(mediaPicRef(m), "", "media-img"),
             m.type === "video" ? h("span", { class: "media-play", "aria-hidden": "true", text: RIGHT }) : null,
-            i === firstImg ? tag("Card photo", "tag-card") : null,
+            i === firstImg ? tag(mainLabel, "tag-card") : null,
             m.type === "video" ? tag("Video", "tag-video") : null,
             dragHandle("Drag to move this " + kind),
           ]),
@@ -1354,10 +1356,10 @@
             iconBtn(CROSS, "Remove " + kind + " " + (i + 1), () => remove(i), { class: "icon-danger", "data-act": "remove" }),
           ]),
           m.type === "video" ? btn("Change cover", () => changeCover(m), "btn-small btn-ghost btn-block", { "aria-label": "Change the cover picture of video " + (i + 1) }) : null,
-          m.type === "image" && i !== firstImg ? btn("Make card photo", () => move(i, 0, "left"), "btn-small btn-ghost btn-block", { "aria-label": "Make photo " + (i + 1) + " the card photo" }) : null,
+          m.type === "image" && i !== firstImg ? btn(o.makeMainText || "Make card photo", () => move(i, 0, "left"), "btn-small btn-ghost btn-block", { "aria-label": "Make photo " + (i + 1) + " the " + mainLabel.toLowerCase() }) : null,
         ]));
       });
-      if (!items.length) grid.appendChild(h("li", { class: "media-empty", text: "No photos yet. The website shows a placeholder picture until you add one." }));
+      if (!items.length) grid.appendChild(h("li", { class: "media-empty", text: o.emptyText || "No photos yet. The website shows a placeholder picture until you add one." }));
       if (focusIdx !== undefined && focusIdx >= 0) focusIn(grid, focusIdx, act);
     }
     sortable(grid, (from, to) => move(from, to));
@@ -1763,9 +1765,9 @@
           l10nField("Text", draft.final, "text", { max: 300, multiline: true, onChange: mark }),
           l10nField("Button", draft.final, "button", { max: 20, onChange: mark, hint: "Keep it short (up to 20 letters), so it fits on a phone. Empty = the \"Book button in the top bar\" text is used." }),
           group("Picture", imagePicker({
-            value: draft.final.image, nullable: true, removeText: "Remove (use the party photo)",
+            value: draft.final.image, nullable: true, removeText: "Remove (use the main birthday photo)",
             defaultValue: S.defaults.hero && S.defaults.hero.final ? S.defaults.hero.final.image : null,
-            emptyText: "No picture chosen: a party photo is used.",
+            emptyText: "No picture chosen: the main birthday photo is used (Packages & parties → Birthday photos).",
             onChange: (ref) => { draft.final.image = ref; mark(); },
           })),
         ];
@@ -2012,6 +2014,22 @@
     return el;
   }
 
+  function partyGallerySection() {
+    return settingsSection({
+      key: "partyGallery", tab: "packages", title: "Birthday photos", empty: { media: [] },
+      intro: "Photos and videos of birthday parties you've had at Fresheye. They show at the top of the birthday section. The main photo shows big when the page opens; visitors tap the small ones to see the others, and tap the big one to see them all full screen. The main photo is also the picture on the last level of the scroll hero, unless you chose another picture there.",
+      build: (dr, mark) => {
+        dr.media = arr(dr.media).filter(isObj);
+        return [
+          notice("Only use photos where you have the parents' permission for every child whose face can be recognised. Hidden photo data (like the place it was taken) is removed automatically.", "info"),
+          mediaManager({ items: dr.media, saveName: "Save changes", onChange: () => mark(),
+            mainLabel: "Main photo", makeMainText: "Make main photo",
+            emptyText: "No birthday photos yet. The birthday section shows its packages without photos until you add some." }),
+        ];
+      },
+    });
+  }
+
   function buildPackagesTab(panel) {
     const listView = h("div");
     const editorView = h("div", { hidden: true });
@@ -2053,13 +2071,16 @@
     const party = partySection();
     V.party = party;
     partyView.appendChild(party.el);
-    const nav = subNav([["list", "Packages"], ["party", "Extras, rules & planner"]], (which) => {
+    const photosView = h("div", { hidden: true }, partyGallerySection().el);
+    const nav = subNav([["list", "Packages"], ["photos", "Birthday photos"], ["party", "Extras, rules & planner"]], (which) => {
       listArea.hidden = which !== "list";
+      photosView.hidden = which !== "photos";
       partyView.hidden = which !== "party";
     });
     listArea.revealMe = () => nav.pick("list");
+    photosView.revealMe = () => nav.pick("photos");
     partyView.revealMe = () => nav.pick("party");
-    addKids(panel, [nav.el, listArea, partyView]);
+    addKids(panel, [nav.el, listArea, photosView, partyView]);
     nav.pick("list");
     list.paint();
   }
@@ -2978,7 +2999,7 @@
     "game.fullscreen": "Game window: full screen button", "game.prices": "Game window: prices heading", "game.noMedia": "When a game has no photos yet",
     "toast.copied": "\"Link copied\" message", "toast.copyFailed": "\"Couldn't copy\" message",
     "party.title": "Birthdays section title", "party.subtitle": "Birthdays section subtitle", "party.perPerson": "Packages: per person", "party.includes": "\"Includes\" heading",
-    "party.choose": "Choose package button", "party.poster": "\"See the poster\" button", "party.poster.title": "Poster window title (screen readers)", "party.extrasTitle": "Extras heading", "party.rulesTitle": "Party rules heading",
+    "party.choose": "Choose package button", "party.poster": "\"See the poster\" button", "party.galleryTitle": "Birthday photos: title above them", "party.galleryPhoto": "Birthday photos: name of a photo without a description (screen readers)", "party.poster.title": "Poster window title (screen readers)", "party.extrasTitle": "Extras heading", "party.rulesTitle": "Party rules heading",
     "planner.title": "Party planner title (also a button in How to book)", "planner.subtitle": "Party planner subtitle", "planner.package": "Package field", "planner.kids": "Number of kids field",
     "planner.extras": "Extras field", "planner.date": "Date field", "planner.time": "Time field", "planner.total": "Estimated total", "planner.note": "Note under the total",
     "planner.send": "Send on WhatsApp button", "planner.endBy": "\"Must end by\" note", "planner.noPrices": "Text when prices are hidden",
