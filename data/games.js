@@ -270,8 +270,18 @@
       prices: [{ label: { en: "", ar: "" }, amount: 5, max: null }],
       priceNote: { en: "", ar: "" },
       badges: [],
-      heroImage: null,
-      media: [],
+      heroImage: "images/games/flash-game-01.jpg",
+      media: [
+        {
+          "type": "image",
+          "src": "images/games/flash-game-01.jpg",
+          "thumb": "images/games/flash-game-01-sm.jpg",
+          "poster": null,
+          "w": 1555,
+          "h": 1600,
+          "alt": null
+        }
+      ],
       draft: true
     },
     {
