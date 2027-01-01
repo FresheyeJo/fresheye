@@ -334,7 +334,6 @@
   }
   // The copy of an item we send back (the website keeps the order itself).
   function itemForSave(item) { const c = clone(item); delete c.position; return c; }
-  const heroIds = () => arr(S.settings.hero && S.settings.hero.games);
   function gameName(id) { const g = S.games.find((x) => x.id === id); return g ? L(g.name) || id : id; }
 
   /* ================= 3. Messages and dialogs ================= */
@@ -1409,52 +1408,6 @@
     return wrap;
   }
 
-  // Choose the scroll hero picture of a game: "card photo" (automatic) or any of its photos, or upload one.
-  // o: {media() → list, value, onChange(ref|null)}
-  function heroChooser(o) {
-    let cur = o.value || null;
-    const wrap = h("div", { class: "hero-choose" });
-    const inputEl = fileInput("image/*,.heic,.heif", false);
-    const status = h("p", { class: "picker-status", role: "status" });
-    const prog = h("progress", { class: "progress", max: "1", value: "0", hidden: true });
-    inputEl.addEventListener("change", async () => {
-      const f = inputEl.files && inputEl.files[0];
-      inputEl.value = "";
-      if (!f) return;
-      prog.hidden = false; prog.value = 0;
-      try {
-        const m = await uploadPhoto(f, (x) => { prog.value = x; }, (t) => { status.textContent = t; }, { thumb: false });
-        cur = m.src;
-        o.onChange(cur);
-        status.textContent = "Uploaded. Press Save to keep it.";
-      } catch (e) { status.textContent = e.message; toast(e.message, "error"); }
-      finally { prog.hidden = true; paint(); }
-    });
-    function options() {
-      const media = arr(o.media());
-      const list = [{ ref: null, pic: cardPicRef(media), label: "Card photo (automatic)" }];
-      media.forEach((m, i) => {
-        const ref = m.type === "video" ? m.poster : m.src;
-        if (ref && !list.some((x) => x.ref === ref)) list.push({ ref, pic: mediaPicRef(m), label: m.type === "video" ? "Video " + (i + 1) + " cover" : "Photo " + (i + 1) });
-      });
-      if (cur && !list.some((x) => x.ref === cur)) list.push({ ref: cur, pic: cur, label: "Uploaded picture" });
-      return list;
-    }
-    function paint() {
-      wrap.replaceChildren();
-      addKids(wrap, [
-        h("div", { class: "choose-grid" }, options().map((x) => h("button", {
-          type: "button", class: "choose", "aria-pressed": String(x.ref === cur),
-          on: { click: () => { cur = x.ref; o.onChange(cur); paint(); } },
-        }, [pic(x.pic, "", "choose-img"), h("span", { class: "choose-label", text: x.label })]))),
-        h("div", { class: "actions" }, [btn("Upload a different picture", () => inputEl.click(), "btn-small")]),
-        prog, status, inputEl,
-      ]);
-    }
-    paint();
-    return { el: wrap, repaint: paint, set(v) { cur = v || null; paint(); } };
-  }
-
   /* ================= 8. The tabs ================= */
 
   const catLabel = (c) => (CATEGORIES.find((x) => x[0] === c) || [c, c || "No category"])[1];
@@ -1488,7 +1441,6 @@
     const n = (k, w) => k + " " + w + (k === 1 ? "" : "s");
     const parts = [];
     if (photos || videos) parts.push("The " + [photos && n(photos, "photo"), videos && n(videos, "video")].filter(Boolean).join(" and ") + " you uploaded for it " + (photos + videos === 1 ? "is" : "are") + " deleted too.");
-    if (isGame && it && heroIds().indexOf(it.id) >= 0) parts.push("It's also taken out of the scroll hero.");
     return parts.join(" ");
   }
   // Notes that only show while "Hide all prices" is on. cond() (optional) must also be true.
@@ -1595,27 +1547,12 @@
     if (g.visible === false) tags.push(tag("Hidden", "tag-hidden"));
     if (g.draft) tags.push(tag("Please check the text", "tag-draft"));
     arr(g.badges).forEach((b) => tags.push(tag(badgeLabel(b), "tag-badge")));
-    if (heroIds().indexOf(g.id) >= 0) tags.push(tag("In scroll hero", "tag-hero"));
     return [
       h("p", { class: "item-name" }, [h("span", { text: (g.name && g.name.en) || L(g.name) || "(no name)" }), g.name && g.name.ar ? h("span", { class: "item-name-ar", lang: "ar", dir: "rtl", text: g.name.ar }) : null]),
       h("p", { class: "item-sub", text: catLabel(g.category) + " · " + priceSummary(g.prices) }),
       tags.length ? h("p", { class: "tags" }, tags) : null,
     ];
   }
-  // Adds or removes a game from the scroll hero (saved right away).
-  async function setHeroMembership(id, on) {
-    const hero = clone(S.settings.hero);
-    hero.games = arr(hero.games).filter((x) => x !== id);
-    if (on) hero.games.push(id);
-    try {
-      const r = await api("PUT", "/api/admin/settings/hero", { value: hero });
-      applySettings(r, "hero");
-      if (V.hero) V.hero.external(id, on);
-    } catch (e) {
-      toast("The game was saved, but the scroll hero couldn't be updated: " + e.message, "error");
-    }
-  }
-
   function gameEditor(game, done) {
     const isNew = !game;
     const draft = isNew ? newGame() : itemForSave(game);
@@ -1623,7 +1560,6 @@
     if (!Array.isArray(draft.media)) draft.media = [];
     if (!Array.isArray(draft.prices)) draft.prices = [];
     if (draft.heroImage === undefined) draft.heroImage = null;
-    let inHero = !isNew && heroIds().indexOf(game.id) >= 0;
     let busy = false;
     const saveText = isNew ? "Add this game" : "Save game";
     const bar = saveBar({ onSave: save, saveText, cls: "save-sticky" });
@@ -1632,35 +1568,28 @@
     // The "Please check the text" note only goes away when the texts were changed or confirmed.
     let textChecked = false;
     const textMark = () => { textChecked = true; mark(); };
-    const heroPick = heroChooser({ media: () => draft.media, value: draft.heroImage, onChange: (ref) => { draft.heroImage = ref; mark(); } });
     const titleEl = h("h2", { class: "editor-title", tabindex: "-1", text: isNew ? "New game" : "Edit: " + L(game.name) });
     const el = h("div", { class: "editor" }, [
       h("div", { class: "editor-top" }, [btn("← Back to all games", () => done.close(), "btn-ghost"), titleEl]),
       draft.draft ? draftNotice(textMark) : null,
       card("Basics", null, [
         switchRow("Show this game on the website", draft.visible !== false, (v) => { draft.visible = v; mark(); }, "Turn off to hide it without deleting it."),
-        field("Category", select(CATEGORIES, draft.category || "vr", (v) => { draft.category = v; mark(); }), { hint: "Used for the filter buttons above the games." }),
+        field("Category", select(CATEGORIES, draft.category || "vr", (v) => { draft.category = v; mark(); }), { hint: "Used for the game type buttons above the game tiles." }),
         l10nField("Name", draft, "name", { max: 80, onChange: textMark }),
-        l10nField("Short line", draft, "short", { max: 140, onChange: textMark, hint: "One exciting sentence, shown on the game card and in the scroll hero." }),
-        l10nField("Description", draft, "description", { max: 1200, multiline: true, rows: 7, onChange: textMark, hint: "Shown when someone opens the game. Each new line starts a new paragraph." }),
+        l10nField("Short line", draft, "short", { max: 140, onChange: textMark, hint: "One exciting sentence, shown in big letters under the game's name on the first screen." }),
+        l10nField("Description", draft, "description", { max: 1200, multiline: true, rows: 7, onChange: textMark, hint: "Shown next to the FE Box when the game is picked, and in the game's window. Each new line starts a new paragraph. Two or three short sentences fit best." }),
       ]),
       card("Price", null, [
         hiddenPricesNote("All prices are hidden on the website right now, so visitors see \"Ask us\" instead of these prices. To show them again: Site & texts → Prices."),
         priceEditor(draft, mark),
         l10nField("Price note (optional)", draft, "priceNote", { max: 80, onChange: textMark, hint: "For example \"per person\". Shown next to the price." }),
       ]),
-      card("Labels", "Small labels shown on the game card. \"Temporarily closed\" and \"Coming soon\" also take away the Book button.", badgesEditor(draft, GAME_BADGES, mark)),
-      card("Photos and videos", "The first photo is the card photo. Drag the dotted handle, or use " + LEFT + " " + RIGHT + ", to change the order, or press \"Make card photo\" under a photo. The game window shows them in this order.",
+      card("Labels", "Small labels shown with the game. \"Temporarily closed\" and \"Coming soon\" also take away the Book button.", badgesEditor(draft, GAME_BADGES, mark)),
+      card("Photos and videos", "The first photo (the card photo) is on the game's tile and shown first on the FE Box. Drag the dotted handle, or use " + LEFT + " " + RIGHT + ", to change the order, or press \"Make card photo\" under a photo. The box and the game window show them in this order.",
         mediaManager({ items: draft.media, saveName: saveText, onChange: (what, m) => {
           if (what === "remove" && m && (m.src === draft.heroImage || m.poster === draft.heroImage)) draft.heroImage = null;
           mark();
-          heroPick.set(draft.heroImage);
         } })),
-      card("Scroll hero", "The big moving part at the top of the website. Each game there is one \"level\".", [
-        checkbox("Show this game in the scroll hero", inHero, (v) => { inHero = v; mark(); }, "You can change the order in Games → Scroll hero."),
-        h("p", { class: "label", text: "Picture in the scroll hero" }),
-        heroPick.el,
-      ]),
       !isNew ? card("Link to this game", null, linkBox("Link", "/g/" + game.id)) : notice("A link to this game (for Instagram) is made when you add it.", "info"),
       !isNew ? h("div", { class: "editor-danger" }, [btn("Delete this game", () => done.remove(game), "btn-danger-ghost")]) : null,
       bar.el,
@@ -1681,7 +1610,6 @@
           : await api("PUT", "/api/admin/games/" + encodeURIComponent(game.id), { item });
         const saved = r.item || Object.assign({ id: game && game.id }, item);
         replaceItem("games", saved);
-        if (inHero !== (heroIds().indexOf(saved.id) >= 0)) await setHeroMembership(saved.id, inHero);
         d.clean();
         toast((L(saved.name) || "The game") + " is saved. The website shows it now.", "ok");
         done.saved(saved);
@@ -1697,7 +1625,6 @@
     const listView = h("div");
     const editorView = h("div", { hidden: true });
     const listArea = h("div", null, [listView, editorView]);
-    const heroView = h("div", { hidden: true });
     const host = editorHost(listView, editorView);
     const list = itemList({
       kind: "games", noun: "game",
@@ -1707,19 +1634,19 @@
       onEdit: (g) => openEditor(g),
       deleteText: (g) => deleteNote(g, true),
       afterDelete: async () => {
-        try { await refreshParts(["settings"]); if (V.hero) V.hero.reload(); } catch (e) { /* the list is still right */ }
+        try { await refreshParts(["settings"]); } catch (e) { /* the list is still right */ }
       },
       emptyText: "No games yet. Press \"+ Add a game\".",
     });
     V.games = list;
-    addKids(listView, card("Your games", "Drag the dotted handle or use " + UP + " " + DOWN + " to change the order on the website. Hidden games stay here but aren't shown.", [
+    addKids(listView, card("Your games", "The first screen of the website shows these games as tiles (\"levels\"), in this order, and starts with the first one. Drag the dotted handle or use " + UP + " " + DOWN + " to change the order. Hidden games stay here but aren't shown.", [
       list.el,
       btn("+ Add a game", () => openEditor(null), "btn-add"),
     ]));
     function openEditor(g) {
       const done = {
         close: () => host.leave(),
-        saved: (saved) => { list.paint(); if (V.hero) V.hero.repaintList(); host.swap(() => gameEditor(saved, done)); },
+        saved: (saved) => { list.paint(); host.swap(() => gameEditor(saved, done)); },
         remove: async (gm) => {
           const ok = await ask({ title: "Delete " + (L(gm.name) || gm.id) + "?", text: [deleteNote(gm, true), "This can't be undone. Tip: switch off \"Show this game on the website\" if you might want it back later."].filter(Boolean), ok: "Delete", danger: true });
           if (!ok) return;
@@ -1729,23 +1656,13 @@
             await host.leave(true);
             list.paint();
             toast((L(gm.name) || "The game") + " was deleted.", "ok");
-            try { await refreshParts(["settings"]); if (V.hero) V.hero.reload(); } catch (e) { /* fine */ }
+            try { await refreshParts(["settings"]); } catch (e) { /* fine */ }
           } catch (e) { toast(e.message, "error"); }
         },
       };
       return host.open(() => gameEditor(g, done));
     }
-    const hero = heroSection();
-    V.hero = hero;
-    heroView.appendChild(hero.el);
-    const nav = subNav([["list", "All games"], ["hero", "Scroll hero"]], (which) => {
-      listArea.hidden = which !== "list";
-      heroView.hidden = which !== "hero";
-    });
-    listArea.revealMe = () => nav.pick("list");
-    heroView.revealMe = () => nav.pick("hero");
-    addKids(panel, [nav.el, listArea, heroView]);
-    nav.pick("list");
+    addKids(panel, listArea);
     list.paint();
   }
 
@@ -1757,132 +1674,6 @@
       onPick(id);
     }
     return { el: h("div", { class: "subnav", role: "group", "aria-label": "Parts of this tab" }, btns), pick };
-  }
-
-  // ---------- Scroll hero: which games, their order and picture, and the last level ----------
-  function heroSection() {
-    let picChanges = {}; // gameId → new hero picture (null = card photo). Saved together with the hero.
-    let listCtl = null;
-    const sec = settingsSection({
-      key: "hero", tab: "games", title: "Scroll hero",
-      intro: "The big moving part at the top of the website. Each game is one level, in this order. The last level is \"Birthday parties\". Hidden games are skipped automatically.",
-      empty: { games: [], final: {} },
-      onRebuild: () => { picChanges = {}; },
-      build: (draft, mark) => {
-        draft.games = arr(draft.games);
-        draft.final = isObj(draft.final) ? draft.final : {};
-        if (draft.final.image === undefined) draft.final.image = null;
-        listCtl = heroGamesList(draft, mark);
-        return [
-          ...subTitle("Games in the scroll hero"),
-          listCtl.el,
-          ...subTitle("Last level: Birthday parties", "Shown after the last game, with a button that goes to the party section."),
-          l10nField("Title", draft.final, "title", { max: 80, onChange: mark }),
-          l10nField("Text", draft.final, "text", { max: 300, multiline: true, onChange: mark }),
-          l10nField("Button", draft.final, "button", { max: 20, onChange: mark, hint: "Keep it short (up to 20 letters), so it fits on a phone. Empty = the \"Book button in the top bar\" text is used." }),
-          group("Picture", imagePicker({
-            value: draft.final.image, nullable: true, removeText: "Remove (use the party photo)",
-            defaultValue: S.defaults.hero && S.defaults.hero.final ? S.defaults.hero.final.image : null,
-            emptyText: "No picture chosen: a party photo is used.",
-            onChange: (ref) => { draft.final.image = ref; mark(); },
-          })),
-        ];
-      },
-      validate: (draft) => (draft.games.length ? null : "Please keep at least one game in the scroll hero."),
-      // The pictures belong to each game, so those games are saved first.
-      beforeSave: async () => {
-        for (const id of Object.keys(picChanges)) {
-          const g = S.games.find((x) => x.id === id);
-          if (!g) { delete picChanges[id]; continue; }
-          const item = itemForSave(g);
-          item.heroImage = picChanges[id];
-          const r = await api("PUT", "/api/admin/games/" + encodeURIComponent(id), { item });
-          replaceItem("games", r.item || item);
-          delete picChanges[id];
-        }
-        if (V.games) V.games.paint();
-      },
-      onSaved: () => { if (V.games) V.games.paint(); },
-    });
-
-    function heroGamesList(draft, mark) {
-      const ul = h("ol", { class: "items hero-list" });
-      const addWrap = h("div", { class: "hero-add" });
-      sortable(ul, (from, to) => move(from, to));
-      function move(from, to, act) {
-        if (to < 0 || to >= draft.games.length || from === to) return;
-        moveIn(draft.games, from, to);
-        mark();
-        paint(to, act);
-      }
-      function picOf(g) {
-        const ref = Object.prototype.hasOwnProperty.call(picChanges, g.id) ? picChanges[g.id] : g.heroImage;
-        return ref || cardPicRef(g.media);
-      }
-      function paint(focusIdx, act) {
-        ul.replaceChildren();
-        let shown = 0; // the website shows at most 19 games in the scroll hero (+ the last level)
-        draft.games.forEach((id, i) => {
-          const g = S.games.find((x) => x.id === id);
-          const tooMany = !!(g && g.visible !== false && ++shown > 19);
-          const name = g ? L(g.name) || id : id;
-          const chooserBox = h("div", { class: "hero-chooser", hidden: true });
-          const changeB = g ? btn("Change picture", () => {
-            if (chooserBox.hidden && !chooserBox.firstChild) {
-              const cur = Object.prototype.hasOwnProperty.call(picChanges, id) ? picChanges[id] : g.heroImage;
-              chooserBox.appendChild(heroChooser({ media: () => g.media, value: cur, onChange: (ref) => { picChanges[id] = ref; mark(); thumb.src = mediaUrl(ref || cardPicRef(g.media)); } }).el);
-            }
-            chooserBox.hidden = !chooserBox.hidden;
-            changeB.setAttribute("aria-expanded", String(!chooserBox.hidden));
-          }, "btn-small", { "aria-expanded": "false" }) : null;
-          const thumb = pic(g ? picOf(g) : null, "", "item-thumb");
-          ul.appendChild(h("li", { class: ["item", "hero-item", g && g.visible === false && "is-hidden"], "data-sort-item": "", "data-idx": i }, [
-            dragHandle(),
-            h("span", { class: "level-num", "aria-hidden": "true", text: String(i + 1) }),
-            thumb,
-            h("div", { class: "item-info" }, [
-              h("p", { class: "item-name", text: "Level " + (i + 1) + ": " + name }),
-              !g ? h("p", { class: "tags" }, tag("This game doesn't exist any more: remove it", "tag-hidden")) : g.visible === false ? h("p", { class: "tags" }, tag("Hidden game: skipped", "tag-hidden")) : tooMany ? h("p", { class: "tags" }, tag("Not shown: the scroll hero has room for 19 games", "tag-hidden")) : null,
-            ]),
-            h("div", { class: "item-actions" }, [
-              changeB,
-              iconBtn(UP, "Move " + name + " up", () => move(i, i - 1, "up"), { disabled: i === 0, "data-act": "up" }),
-              iconBtn(DOWN, "Move " + name + " down", () => move(i, i + 1, "down"), { disabled: i === draft.games.length - 1, "data-act": "down" }),
-              btn("Remove", () => { draft.games.splice(i, 1); mark(); paint(Math.min(i, draft.games.length - 1), "up"); }, "btn-small btn-danger-ghost", { "aria-label": "Remove " + name + " from the scroll hero" }),
-            ]),
-            chooserBox,
-          ]));
-        });
-        if (!draft.games.length) ul.appendChild(h("li", { class: "items-empty", text: "No games in the scroll hero yet. Add one below." }));
-        // "Add a game" menu with the games that aren't in the hero yet.
-        const missing = S.games.filter((g) => draft.games.indexOf(g.id) < 0);
-        addWrap.replaceChildren();
-        if (missing.length) {
-          let pickId = missing[0].id;
-          const sel = select(missing.map((g) => [g.id, (L(g.name) || g.id) + (g.visible === false ? " (hidden)" : "")]), pickId, (v) => { pickId = v; }, { "aria-label": "Game to add" });
-          addKids(addWrap, [sel, btn("+ Add to the scroll hero", () => { draft.games.push(pickId); mark(); paint(draft.games.length - 1, "up"); }, "btn-add")]);
-        } else {
-          addWrap.appendChild(h("p", { class: "hint", text: "All your games are in the scroll hero." }));
-        }
-        if (focusIdx !== undefined && focusIdx >= 0) focusIn(ul, focusIdx, act);
-      }
-      paint();
-      return { el: h("div", null, [ul, addWrap]), paint };
-    }
-
-    return {
-      el: sec.el,
-      reload: () => { if (!sec.isDirty()) sec.rebuild(); else if (listCtl) listCtl.paint(); },
-      repaintList: () => { if (listCtl) listCtl.paint(); },
-      // A game editor changed "Show in scroll hero": keep this box in step.
-      external: (id, on) => {
-        if (!sec.isDirty()) { sec.rebuild(); return; }
-        const g = sec.draft.games.filter((x) => x !== id);
-        if (on) g.push(id);
-        sec.draft.games.splice(0, sec.draft.games.length, ...g);
-        if (listCtl) listCtl.paint();
-      },
-    };
   }
 
   // ---------- Birthday packages ----------
@@ -2828,7 +2619,7 @@
         return [
           l10nField("Short name", dr, "name", { max: 40, onChange: mark }),
           l10nField("Full name", dr, "fullName", { max: 80, onChange: mark }),
-          l10nField("Tagline", dr, "tagline", { max: 140, onChange: mark, hint: "The main slogan of the website." }),
+          l10nField("Tagline", dr, "tagline", { max: 140, onChange: mark, hint: "The main slogan of the website: the big title at the top of the first screen." }),
           ...subTitle("Other taglines", "Kept here so you can switch to one of them later."),
           listEditor({
             items: dr.taglineAlternates, itemName: "tagline", addText: "+ Add another tagline", max: 10, makeItem: () => l10n(), onChange: mark,
@@ -2919,7 +2710,7 @@
   function trustSection() {
     return settingsSection({
       key: "trust", tab: "site", title: "Trust bar", empty: [],
-      intro: "The row of short promises under the scroll hero, like \"Safe for kids\" and \"Free parking\".",
+      intro: "The row of short promises under the first screen (the games), like \"Safe for kids\" and \"Free parking\".",
       build: (list, mark) => listEditor({
         items: list, itemName: "item", addText: "+ Add an item", max: 12, onChange: mark,
         makeItem: () => ({ icon: "star", text: l10n() }),
@@ -2980,9 +2771,10 @@
     "lang.switchTo": "Language button text", "loading": "Loading message",
     "nav.games": "Menu: Games", "nav.parties": "Menu: Birthdays", "nav.hours": "Menu: Hours", "nav.reviews": "Menu: Reviews", "nav.faq": "Menu: FAQ", "nav.contact": "Menu: Contact",
     "header.book": "Book button in the top bar", "announce.close": "Close button of the announcement bar",
-    "hero.kicker": "Small line above each game name", "hero.scrollHint": "\"Scroll\" hint", "hero.level": "Level counter", "hero.jump": "Jump to a level (screen readers)",
-    "hero.book": "Book button in the scroll hero", "hero.details": "Details button", "hero.skip": "Skip the scroll hero", "hero.finalKicker": "Small line on the last level", "hero.levels": "Level buttons (screen readers)",
-    "games.title": "Games section title", "games.subtitle": "Games section subtitle", "filter.all": "Filter: All",
+    "games.subtitle": "First screen: line under the big title", "games.pick": "First screen: \"Choose your game\" (above the game tiles)",
+    "games.types": "First screen: game type buttons (screen readers)", "hero.level": "First screen: level counter next to the game type",
+    "hero.details": "First screen: Details button (games with one photo)", "games.photos": "First screen: \"See all photos\" button",
+    "filter.all": "Game type button: All",
     "cat.vr": "Category: VR", "cat.laser-tag": "Category: Laser Tag", "cat.interactive": "Category: Interactive", "cat.arcade": "Category: Arcade",
     "badge.new": "Label: New", "badge.popular": "Label: Most popular", "badge.closed": "Label: Temporarily closed", "badge.soon": "Label: Coming soon",
     "price.ask": "When there's no price", "price.currency": "Currency", "price.range": "Price range", "price.from": "Starting price", "price.perPerson": "\"per person\"",
@@ -3017,13 +2809,12 @@
     "book.title": "How to book title", "book.subtitle": "How to book subtitle", "faq.title": "FAQ title",
     "contact.title": "Contact title", "contact.whatsapp": "WhatsApp button", "contact.call": "Call button", "contact.instagram": "Instagram button",
     "footer.rights": "Copyright line", "footer.hoursLink": "Opening hours link in the footer",
-    "a11y.hero": "Screen-reader name of the scroll hero", "a11y.heroRole": "Screen-reader word for the scroll hero", "a11y.slide": "Screen-reader word for a gallery photo", "a11y.trust": "Screen-reader name of the \"Why Fresheye\" bar", "a11y.mainNav": "Screen-reader name of the top menu", "a11y.footerNav": "Screen-reader name of the footer links", "games.count": "Screen-reader message after filtering games", "planner.dateRange": "\"Choose a date within a year\" message", "planner.noTimes": "\"No party times on this day\" message", "planner.noTimesShort": "\"No party times\" (time list)", "form.photoTooBig": "\"Photo is too big\" message", "form.checkFailed": "\"Security check didn't pass\" message", "form.closed": "\"Reviews can't be sent right now\" message", "share.link": "\"Link to this game\" box", "share.whatsapp": "\"Share on WhatsApp\" button",
+    "a11y.slide": "Screen-reader word for a gallery photo", "a11y.trust": "Screen-reader name of the \"Why Fresheye\" bar", "a11y.mainNav": "Screen-reader name of the top menu", "a11y.footerNav": "Screen-reader name of the footer links", "games.count": "Screen-reader message after filtering games", "planner.dateRange": "\"Choose a date within a year\" message", "planner.noTimes": "\"No party times on this day\" message", "planner.noTimesShort": "\"No party times\" (time list)", "form.photoTooBig": "\"Photo is too big\" message", "form.checkFailed": "\"Security check didn't pass\" message", "form.closed": "\"Reviews can't be sent right now\" message", "share.link": "\"Link to this game\" box", "share.whatsapp": "\"Share on WhatsApp\" button",
     "wa.general": "General WhatsApp message", "wa.game": "WhatsApp message for a game", "wa.party": "WhatsApp message for a party",
   };
   const TEXT_GROUPS = [
-    [["hero."], "Scroll hero (top of the page)"],
     [["header.", "nav.", "announce.", "lang.", "loading"], "Menu and top bar"],
-    [["games.", "filter.", "cat.", "badge.", "game.", "price."], "Games and prices"],
+    [["games.", "hero.", "filter.", "cat.", "badge.", "game.", "price."], "Games (first screen and game window) and prices"],
     [["party.", "planner.", "extra."], "Birthday parties and party planner"],
     [["hours.", "status.", "day.", "visit."], "Opening hours and visiting"],
     [["reviews.", "form."], "Reviews and the review form"],
@@ -3035,9 +2826,9 @@
   ];
   // Where a text shows up, when that isn't clear from its name. The text search finds these too.
   const TEXT_WHERE = {
-    "header.book": "The button in the top bar. Also used on the last level of the scroll hero when its button text is empty.",
-    "hero.book": "Also the Book button on every game card.",
-    "game.book": "The WhatsApp button in the game window, and also in the \"How to book\" section.",
+    "game.book": "The WhatsApp button next to the FE Box, in the game window, and in the \"How to book\" section.",
+    "game.photo": "Also under the FE Box on the first screen.",
+    "games.subtitle": "The big title above it is the tagline (Site & texts → Brand).",
     "planner.title": "Also the \"Plan your party\" button in the \"How to book\" section.",
     "game.unavailable": "Shown instead of the Book button on games marked \"Temporarily closed\" or \"Coming soon\".",
     "contact.whatsapp": "Also the floating WhatsApp button.",
@@ -3048,7 +2839,7 @@
     "reviews.shotAlt": "Read out to blind visitors for a screenshot without a description. {n} = the number of the screenshot.",
   };
   // Short button and label texts: a limit keeps them on one line on a phone.
-  const SHORT_TEXTS = { "header.book": 16, "hero.book": 16, "hero.details": 16, "hero.skip": 20, "lang.switchTo": 12, "filter.all": 16, "game.share": 16, "game.close": 16, "party.choose": 24, "party.poster": 24, "reviews.more": 24, "reviews.write": 24, "contact.whatsapp": 24, "contact.call": 24, "contact.instagram": 24, "visit.directions": 24 };
+  const SHORT_TEXTS = { "header.book": 16, "hero.details": 16, "games.photos": 24, "games.pick": 24, "lang.switchTo": 12, "filter.all": 16, "game.share": 16, "game.close": 16, "party.choose": 24, "party.poster": 24, "reviews.more": 24, "reviews.write": 24, "contact.whatsapp": 24, "contact.call": 24, "contact.instagram": 24, "visit.directions": 24 };
   const SHORT_GROUPS = [["nav.", 20], ["cat.", 20], ["badge.", 20], ["status.open", 16], ["status.closed", 16]];
   function shortMax(k) {
     if (SHORT_TEXTS[k]) return SHORT_TEXTS[k];

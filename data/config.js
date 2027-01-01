@@ -67,16 +67,11 @@
       "header.book": { en: "Book now", ar: "احجز هلّأ" },
       "announce.close": { en: "Close announcement", ar: "إغلاق الإعلان" },
 
-      "hero.kicker": { en: "Only at Fresheye", ar: "بس في فرش آي" },
-      "hero.scrollHint": { en: "Scroll to play", ar: "مرّر وابدأ اللعب" },
+      "games.pick": { en: "Choose your game", ar: "اختار لعبتك" },
+      "games.types": { en: "Game types", ar: "أنواع الألعاب" },
       "hero.level": { en: "Level {n} of {total}", ar: "المستوى {n} من {total}" },
-      "hero.jump": { en: "Go to level {n}: {name}", ar: "انتقل إلى المستوى {n}: {name}" },
-      "hero.book": { en: "Book", ar: "احجز" },
       "hero.details": { en: "Details", ar: "التفاصيل" },
-      "hero.skip": { en: "Skip intro", ar: "تخطّي المقدمة" },
-      "hero.finalKicker": { en: "Final level", ar: "المستوى الأخير" },
-
-      "games.title": { en: "Our games", ar: "ألعابنا" },
+      "games.photos": { en: "See all {n} photos", ar: "شوف كل الصور ({n})" },
       "games.subtitle": {
         en: "Every game is custom-made and only at Fresheye. Pick one and press start.",
         ar: "كل لعبة عنا مصمّمة خصيصًا، وما بتلاقيها إلا في فرش آي. اختار لعبتك وابدأ!"
@@ -155,8 +150,6 @@
       "form.check": { en: "Please complete the quick check below.", ar: "يُرجى إكمال التحقق السريع أدناه." },
       "form.photoError": { en: "This photo couldn't be used. Please try another one.", ar: "تعذّر استخدام هذه الصورة. يُرجى تجربة صورة أخرى." },
       "form.offline": { en: "Reviews can only be sent from the live website.", ar: "يمكن إرسال التقييمات من الموقع المباشر فقط." },
-      "a11y.hero": { en: "Game showcase", ar: "عرض الألعاب" },
-      "a11y.heroRole": { en: "scroll showcase", ar: "عرض بالتمرير" },
       "a11y.slide": { en: "slide", ar: "شريحة" },
       "a11y.trust": { en: "Why Fresheye", ar: "لماذا فرش آي" },
       "a11y.mainNav": { en: "Main", ar: "القائمة الرئيسية" },
@@ -174,7 +167,6 @@
       "game.prices": { en: "Prices", ar: "الأسعار" },
       "game.noMedia": { en: "Photos coming soon", ar: "الصور قريبًا" },
       "party.poster.title": { en: "Birthday party poster", ar: "بوستر حفلات أعياد الميلاد" },
-      "hero.levels": { en: "Levels", ar: "المستويات" },
 
       "extra.perParty": { en: "per party", ar: "للحفلة" },
       "extra.perKid": { en: "per kid", ar: "للطفل" },
@@ -271,7 +263,7 @@
       }
     },
 
-    /* The row of short promises under the scroll hero */
+    /* The row of short promises under the games screen */
     trust: [
       { icon: "shield", text: { en: "Safe for kids", ar: "آمن للأطفال" } },
       { icon: "parking", text: { en: "Free parking", ar: "مواقف مجانية" } },
@@ -279,7 +271,8 @@
       { icon: "cake", text: { en: "Birthday parties", ar: "حفلات أعياد ميلاد" } }
     ],
 
-    /* Scroll hero: which games appear, in this order, then the final "Birthday parties" level */
+    /* No longer shown: the old scroll hero's games and last level (the games screen shows every game,
+       in the Games order). Kept so older saved content still loads. */
     hero: {
       games: ["vr-simulator", "vr-roller-coaster", "vr-plank", "vr-racing", "vr-ring",
               "hyper-game", "flash-game", "laser-tag", "arcade"],
