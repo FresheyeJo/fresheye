@@ -288,7 +288,7 @@
           ar: "ليزر تاغ وألعاب VR وغيرها… بحفلة وحدة رح يضلّوا يحكوا عنها لشهور."
         },
         button: { en: "Book now", ar: "احجز هلّأ" },
-        image: null
+        image: "images/party/party-01.jpg"
       }
     },
 

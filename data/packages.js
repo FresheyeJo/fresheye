@@ -13,7 +13,26 @@
       ],
       description: { en: "", ar: "" },
       badges: [],
-      media: [],
+      media: [
+        {
+          "type": "image",
+          "src": "images/party/party-01.jpg",
+          "thumb": "images/party/party-01-sm.jpg",
+          "poster": null,
+          "w": 900,
+          "h": 1600,
+          "alt": null
+        },
+        {
+          "type": "image",
+          "src": "images/party/party-05.jpg",
+          "thumb": "images/party/party-05-sm.jpg",
+          "poster": null,
+          "w": 1200,
+          "h": 1600,
+          "alt": null
+        }
+      ],
       draft: false
     },
     {
@@ -27,7 +46,17 @@
       ],
       description: { en: "", ar: "" },
       badges: [],
-      media: [],
+      media: [
+        {
+          "type": "image",
+          "src": "images/party/party-02.jpg",
+          "thumb": "images/party/party-02-sm.jpg",
+          "poster": null,
+          "w": 1600,
+          "h": 900,
+          "alt": null
+        }
+      ],
       draft: false
     },
     {
@@ -42,7 +71,17 @@
       ],
       description: { en: "", ar: "" },
       badges: [],
-      media: [],
+      media: [
+        {
+          "type": "image",
+          "src": "images/party/party-03.jpg",
+          "thumb": "images/party/party-03-sm.jpg",
+          "poster": null,
+          "w": 1200,
+          "h": 1600,
+          "alt": null
+        }
+      ],
       draft: false
     },
     {
@@ -57,7 +96,17 @@
       ],
       description: { en: "", ar: "" },
       badges: [],
-      media: [],
+      media: [
+        {
+          "type": "image",
+          "src": "images/party/party-04.jpg",
+          "thumb": "images/party/party-04-sm.jpg",
+          "poster": null,
+          "w": 1600,
+          "h": 900,
+          "alt": null
+        }
+      ],
       draft: false
     }
   ];

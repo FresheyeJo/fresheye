@@ -18,8 +18,36 @@
       prices: [{ label: { en: "", ar: "" }, amount: 4, max: null }],
       priceNote: { en: "", ar: "" },
       badges: [],
-      heroImage: null,
-      media: [],
+      heroImage: "images/games/vr-simulator-01.jpg",
+      media: [
+        {
+          "type": "image",
+          "src": "images/games/vr-simulator-01.jpg",
+          "thumb": "images/games/vr-simulator-01-sm.jpg",
+          "poster": null,
+          "w": 900,
+          "h": 1600,
+          "alt": null
+        },
+        {
+          "type": "image",
+          "src": "images/games/vr-simulator-02.jpg",
+          "thumb": "images/games/vr-simulator-02-sm.jpg",
+          "poster": null,
+          "w": 900,
+          "h": 1600,
+          "alt": null
+        },
+        {
+          "type": "image",
+          "src": "images/games/vr-simulator-03.jpg",
+          "thumb": "images/games/vr-simulator-03-sm.jpg",
+          "poster": null,
+          "w": 900,
+          "h": 1600,
+          "alt": null
+        }
+      ],
       draft: true
     },
     {
@@ -38,8 +66,36 @@
       prices: [{ label: { en: "", ar: "" }, amount: 3, max: null }],
       priceNote: { en: "", ar: "" },
       badges: [],
-      heroImage: null,
-      media: [],
+      heroImage: "images/games/vr-roller-coaster-01.jpg",
+      media: [
+        {
+          "type": "image",
+          "src": "images/games/vr-roller-coaster-01.jpg",
+          "thumb": "images/games/vr-roller-coaster-01-sm.jpg",
+          "poster": null,
+          "w": 900,
+          "h": 1600,
+          "alt": null
+        },
+        {
+          "type": "image",
+          "src": "images/games/vr-roller-coaster-02.jpg",
+          "thumb": "images/games/vr-roller-coaster-02-sm.jpg",
+          "poster": null,
+          "w": 900,
+          "h": 1600,
+          "alt": null
+        },
+        {
+          "type": "image",
+          "src": "images/games/vr-roller-coaster-03.jpg",
+          "thumb": "images/games/vr-roller-coaster-03-sm.jpg",
+          "poster": null,
+          "w": 900,
+          "h": 1600,
+          "alt": null
+        }
+      ],
       draft: true
     },
     {
@@ -58,8 +114,18 @@
       prices: [{ label: { en: "", ar: "" }, amount: 3, max: null }],
       priceNote: { en: "", ar: "" },
       badges: [],
-      heroImage: null,
-      media: [],
+      heroImage: "images/games/vr-plank-01.jpg",
+      media: [
+        {
+          "type": "image",
+          "src": "images/games/vr-plank-01.jpg",
+          "thumb": "images/games/vr-plank-01-sm.jpg",
+          "poster": null,
+          "w": 900,
+          "h": 1600,
+          "alt": null
+        }
+      ],
       draft: true
     },
     {
@@ -78,8 +144,18 @@
       prices: [{ label: { en: "", ar: "" }, amount: 3, max: null }],
       priceNote: { en: "", ar: "" },
       badges: [],
-      heroImage: null,
-      media: [],
+      heroImage: "images/games/vr-racing-01.jpg",
+      media: [
+        {
+          "type": "image",
+          "src": "images/games/vr-racing-01.jpg",
+          "thumb": "images/games/vr-racing-01-sm.jpg",
+          "poster": null,
+          "w": 900,
+          "h": 1600,
+          "alt": null
+        }
+      ],
       draft: true
     },
     {
@@ -98,8 +174,18 @@
       prices: [{ label: { en: "", ar: "" }, amount: 5, max: null }],
       priceNote: { en: "", ar: "" },
       badges: [],
-      heroImage: null,
-      media: [],
+      heroImage: "images/games/vr-ring-01.jpg",
+      media: [
+        {
+          "type": "image",
+          "src": "images/games/vr-ring-01.jpg",
+          "thumb": "images/games/vr-ring-01-sm.jpg",
+          "poster": null,
+          "w": 900,
+          "h": 1600,
+          "alt": null
+        }
+      ],
       draft: true
     },
     {
@@ -118,8 +204,54 @@
       prices: [{ label: { en: "", ar: "" }, amount: 6, max: null }],
       priceNote: { en: "", ar: "" },
       badges: [],
-      heroImage: null,
-      media: [],
+      heroImage: "images/games/hyper-game-01.jpg",
+      media: [
+        {
+          "type": "image",
+          "src": "images/games/hyper-game-01.jpg",
+          "thumb": "images/games/hyper-game-01-sm.jpg",
+          "poster": null,
+          "w": 900,
+          "h": 1600,
+          "alt": null
+        },
+        {
+          "type": "image",
+          "src": "images/games/hyper-game-02.jpg",
+          "thumb": "images/games/hyper-game-02-sm.jpg",
+          "poster": null,
+          "w": 1600,
+          "h": 900,
+          "alt": null
+        },
+        {
+          "type": "image",
+          "src": "images/games/hyper-game-03.jpg",
+          "thumb": "images/games/hyper-game-03-sm.jpg",
+          "poster": null,
+          "w": 1200,
+          "h": 1600,
+          "alt": null
+        },
+        {
+          "type": "image",
+          "src": "images/games/hyper-game-04.jpg",
+          "thumb": "images/games/hyper-game-04-sm.jpg",
+          "poster": null,
+          "w": 900,
+          "h": 1600,
+          "alt": null
+        },
+        {
+          "type": "image",
+          "src": "images/games/hyper-game-05.jpg",
+          "thumb": "images/games/hyper-game-05-sm.jpg",
+          "poster": null,
+          "w": 1200,
+          "h": 1600,
+          "alt": null
+        }
+      ],
       draft: true
     },
     {
@@ -163,8 +295,63 @@
       ],
       priceNote: { en: "", ar: "" },
       badges: [],
-      heroImage: null,
-      media: [],
+      heroImage: "images/games/laser-tag-01.jpg",
+      media: [
+        {
+          "type": "image",
+          "src": "images/games/laser-tag-01.jpg",
+          "thumb": "images/games/laser-tag-01-sm.jpg",
+          "poster": null,
+          "w": 1200,
+          "h": 1600,
+          "alt": null
+        },
+        {
+          "type": "image",
+          "src": "images/games/laser-tag-02.jpg",
+          "thumb": "images/games/laser-tag-02-sm.jpg",
+          "poster": null,
+          "w": 1600,
+          "h": 1200,
+          "alt": null
+        },
+        {
+          "type": "image",
+          "src": "images/games/laser-tag-03.jpg",
+          "thumb": "images/games/laser-tag-03-sm.jpg",
+          "poster": null,
+          "w": 1200,
+          "h": 1600,
+          "alt": null
+        },
+        {
+          "type": "image",
+          "src": "images/games/laser-tag-04.jpg",
+          "thumb": "images/games/laser-tag-04-sm.jpg",
+          "poster": null,
+          "w": 1200,
+          "h": 1600,
+          "alt": null
+        },
+        {
+          "type": "image",
+          "src": "images/games/laser-tag-05.jpg",
+          "thumb": "images/games/laser-tag-05-sm.jpg",
+          "poster": null,
+          "w": 1200,
+          "h": 1600,
+          "alt": null
+        },
+        {
+          "type": "image",
+          "src": "images/games/laser-tag-06.jpg",
+          "thumb": "images/games/laser-tag-06-sm.jpg",
+          "poster": null,
+          "w": 1200,
+          "h": 1600,
+          "alt": null
+        }
+      ],
       draft: true
     },
     {
@@ -183,8 +370,54 @@
       prices: [{ label: { en: "Per play", ar: "للعبة الواحدة" }, amount: 0.5, max: 1 }],
       priceNote: { en: "", ar: "" },
       badges: [],
-      heroImage: null,
-      media: [],
+      heroImage: "images/games/arcade-01.jpg",
+      media: [
+        {
+          "type": "image",
+          "src": "images/games/arcade-01.jpg",
+          "thumb": "images/games/arcade-01-sm.jpg",
+          "poster": null,
+          "w": 900,
+          "h": 1600,
+          "alt": null
+        },
+        {
+          "type": "image",
+          "src": "images/games/arcade-02.jpg",
+          "thumb": "images/games/arcade-02-sm.jpg",
+          "poster": null,
+          "w": 900,
+          "h": 1600,
+          "alt": null
+        },
+        {
+          "type": "image",
+          "src": "images/games/arcade-03.jpg",
+          "thumb": "images/games/arcade-03-sm.jpg",
+          "poster": null,
+          "w": 900,
+          "h": 1600,
+          "alt": null
+        },
+        {
+          "type": "image",
+          "src": "images/games/arcade-04.jpg",
+          "thumb": "images/games/arcade-04-sm.jpg",
+          "poster": null,
+          "w": 1200,
+          "h": 1600,
+          "alt": null
+        },
+        {
+          "type": "image",
+          "src": "images/games/arcade-05.jpg",
+          "thumb": "images/games/arcade-05-sm.jpg",
+          "poster": null,
+          "w": 900,
+          "h": 1600,
+          "alt": null
+        }
+      ],
       draft: true
     }
   ];
