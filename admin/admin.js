@@ -1623,17 +1623,17 @@
       draft.draft ? draftNotice(textMark) : null,
       card("Basics", null, [
         switchRow("Show this game on the website", draft.visible !== false, (v) => { draft.visible = v; mark(); }, "Turn off to hide it without deleting it."),
-        field("Category", select(CATEGORIES, draft.category || "vr", (v) => { draft.category = v; mark(); }), { hint: "Shown in the game window." }),
+        field("Category", select(CATEGORIES, draft.category || "vr", (v) => { draft.category = v; mark(); }), { hint: "Shown in the game window and on the All games page, where visitors can show only one type." }),
         l10nField("Name", draft, "name", { max: 80, onChange: textMark }),
-        l10nField("Short line", draft, "short", { max: 140, onChange: textMark, hint: "One exciting sentence, shown under the game's name in the scroll hero." }),
-        l10nField("Description", draft, "description", { max: 1200, multiline: true, rows: 7, onChange: textMark, hint: "Shown when someone opens the game. Each new line starts a new paragraph." }),
+        l10nField("Short line", draft, "short", { max: 140, onChange: textMark, hint: "One exciting sentence, shown under the game's name in the scroll hero and on the All games page." }),
+        l10nField("Description", draft, "description", { max: 1200, multiline: true, rows: 7, onChange: textMark, hint: "Shown when someone opens the game, and in full on the All games page. Each new line starts a new paragraph." }),
       ]),
       card("Price", null, [
         hiddenPricesNote("All prices are hidden on the website right now, so visitors see \"Ask us\" instead of these prices. To show them again: Site & texts → Prices."),
         priceEditor(draft, mark),
         l10nField("Price note (optional)", draft, "priceNote", { max: 80, onChange: textMark, hint: "For example \"per person\". Shown next to the price." }),
       ]),
-      card("Labels", "Small labels shown in the game window. \"Temporarily closed\" and \"Coming soon\" also show in the scroll hero and take away the Book button.", badgesEditor(draft, GAME_BADGES, mark)),
+      card("Labels", "Small labels shown in the game window and on the All games page. \"Temporarily closed\" and \"Coming soon\" also show in the scroll hero and take away the Book button.", badgesEditor(draft, GAME_BADGES, mark)),
       card("Photos and videos", "The first photo is the card photo: the scroll hero shows it, unless you pick another picture below. Drag the dotted handle, or use " + LEFT + " " + RIGHT + ", to change the order, or press \"Make card photo\" under a photo. The game window shows them in this order.",
         mediaManager({ items: draft.media, saveName: saveText, onChange: (what, m) => {
           if (what === "remove" && m && (m.src === draft.heroImage || m.poster === draft.heroImage)) draft.heroImage = null;
@@ -1694,7 +1694,7 @@
       emptyText: "No games yet. Press \"+ Add a game\".",
     });
     V.games = list;
-    addKids(listView, card("Your games", "Every game that isn't hidden is shown in the scroll hero at the top of the website. Its order is set in Scroll hero (button at the top of this tab). Hidden games stay here but aren't shown.", [
+    addKids(listView, card("Your games", "Every game that isn't hidden is shown in the scroll hero at the top of the website and on the All games page (fresheyejo.com/games), in the same order. The order is set in Scroll hero (button at the top of this tab). Hidden games stay here but aren't shown.", [
       list.el,
       btn("+ Add a game", () => openEditor(null), "btn-add"),
     ]));
@@ -2697,6 +2697,19 @@
     const s = String(v || "").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/[/?#].*$/, "");
     return /^[A-Za-z0-9._]{1,30}$/.test(s) ? s : "";
   }
+  function normTiktok(v) {
+    const s = String(v || "").trim().replace(/^https?:\/\/(www\.|m\.)?tiktok\.com\//i, "").replace(/^@/, "").replace(/[/?#].*$/, "");
+    return /^[A-Za-z0-9._]{1,30}$/.test(s) ? s : "";
+  }
+  // The whole link to the Facebook page ("" if it isn't a facebook.com link)
+  function normFacebook(v) {
+    let s = String(v || "").trim();
+    if (/^(www\.|m\.|web\.)?(facebook\.com|fb\.com)\//i.test(s)) s = "https://" + s;
+    try {
+      const u = new URL(s);
+      return u.protocol === "https:" && /^(www\.|m\.|web\.)?(facebook\.com|fb\.com)$/i.test(u.hostname) && u.pathname.length > 1 && !/[\s<>"'\\]/.test(s) ? u.toString() : "";
+    } catch (e) { return ""; }
+  }
   const isHttps = (u) => /^https:\/\/[^\s]+$/i.test(String(u || "").trim());
   // A label + control without a <label for> (for picture pickers and star buttons).
   function group(label, control, hint) {
@@ -2706,7 +2719,7 @@
   function contactSection() {
     return settingsSection({
       key: "contact", tab: "site", title: "Contact details",
-      intro: "Used by every Call, WhatsApp, Instagram and \"Get directions\" button on the website.",
+      intro: "Used by every Call, WhatsApp, Instagram, Facebook, TikTok and \"Get directions\" button on the website. WhatsApp, Instagram, Facebook and TikTok are also at the bottom of every page.",
       build: (dr, mark) => {
         dr.address = l10n(dr.address);
         // The website keeps numbers as 962…; here they're shown the local way (079 907 0409).
@@ -2717,12 +2730,14 @@
         const callNote = h("p", { class: "hint phone-note" });
         const paintTests = () => {
           tests.replaceChildren();
-          const wa = normWhatsapp(dr.whatsapp), ig = normInstagram(dr.instagram), ph = normWhatsapp(dr.phone);
+          const wa = normWhatsapp(dr.whatsapp), ig = normInstagram(dr.instagram), ph = normWhatsapp(dr.phone), tt = normTiktok(dr.tiktok), fb = normFacebook(dr.facebook);
           waNote.textContent = wa ? "Every WhatsApp button on the website opens a chat with " + localPhone(wa) + "." : "This doesn't look like a phone number yet. Example: 079 907 0409.";
           callNote.textContent = ph ? "The Call button dials " + localPhone(ph) + "." : String(dr.phone || "").trim() ? "This doesn't look like a phone number yet. Example: 079 907 0409." : "";
           addKids(tests, [
             wa ? h("a", { class: "btn btn-small btn-ghost", href: "https://wa.me/" + wa, target: "_blank", rel: "noopener", text: "Test WhatsApp" }) : null,
             ig ? h("a", { class: "btn btn-small btn-ghost", href: "https://www.instagram.com/" + ig + "/", target: "_blank", rel: "noopener", text: "Test Instagram" }) : null,
+            tt ? h("a", { class: "btn btn-small btn-ghost", href: "https://www.tiktok.com/@" + tt, target: "_blank", rel: "noopener", text: "Test TikTok" }) : null,
+            fb ? h("a", { class: "btn btn-small btn-ghost", href: fb, target: "_blank", rel: "noopener", text: "Test Facebook" }) : null,
             isHttps(dr.mapsUrl) ? h("a", { class: "btn btn-small btn-ghost", href: dr.mapsUrl.trim(), target: "_blank", rel: "noopener", text: "Test Maps link" }) : null,
             isHttps(dr.googleReviewsUrl) ? h("a", { class: "btn btn-small btn-ghost", href: dr.googleReviewsUrl.trim(), target: "_blank", rel: "noopener", text: "Test reviews link" }) : null,
           ]);
@@ -2740,6 +2755,10 @@
             withNote(textField("Number for the Call button", dr.phone, (v) => { dr.phone = v; m(); }, { type: "tel", max: 20, hint: "07… or +962… are both fine." }), callNote),
             textField("Instagram name", dr.instagram, (v) => { dr.instagram = v; m(); }, { max: 60, spellcheck: false, hint: "Without @, for example fresheye_jo." }),
           ]),
+          h("div", { class: "row-2" }, [
+            textField("TikTok name", dr.tiktok, (v) => { dr.tiktok = v; m(); }, { max: 60, spellcheck: false, hint: "Without @, for example fresheye_jo. Leave it empty to hide the TikTok button." }),
+            textField("Facebook page link", dr.facebook, (v) => { dr.facebook = v; m(); }, { type: "url", max: 300, spellcheck: false, hint: "Open your Facebook page, copy the address from the top of the browser and paste it here. It starts with https://www.facebook.com/. Leave it empty to hide the Facebook button." }),
+          ]),
           l10nField("Address", dr, "address", { max: 200, onChange: mark }),
           textField("Google Maps link", dr.mapsUrl, (v) => { dr.mapsUrl = v; m(); }, { type: "url", spellcheck: false, hint: "Starts with https://. The \"Get directions\" button opens it." }),
           textField("Google reviews link", dr.googleReviewsUrl, (v) => { dr.googleReviewsUrl = v; m(); }, { type: "url", spellcheck: false, hint: "Where \"See all reviews on Google\" goes." }),
@@ -2750,6 +2769,8 @@
         if (!normWhatsapp(dr.whatsapp)) return "The WhatsApp number doesn't look right. Example: 079 907 0409.";
         if (String(dr.phone || "").trim() && !normWhatsapp(dr.phone)) return "The number for the Call button doesn't look right. Example: 079 907 0409.";
         if (String(dr.instagram || "").trim() && !normInstagram(dr.instagram)) return "The Instagram name may only use letters, numbers, dots and underscores.";
+        if (String(dr.tiktok || "").trim() && !normTiktok(dr.tiktok)) return "The TikTok name may only use letters, numbers, dots and underscores.";
+        if (String(dr.facebook || "").trim() && !normFacebook(dr.facebook)) return "The Facebook link must be the address of your Facebook page, starting with https://www.facebook.com/";
         if (String(dr.mapsUrl || "").trim() && !isHttps(dr.mapsUrl)) return "The Google Maps link must start with https://";
         if (String(dr.googleReviewsUrl || "").trim() && !isHttps(dr.googleReviewsUrl)) return "The Google reviews link must start with https://";
         // A new WhatsApp number: the other numbers often were the same old number. Offer to change them too.
@@ -2772,6 +2793,8 @@
         dr.whatsapp = normWhatsapp(dr.whatsapp);
         dr.phone = normWhatsapp(dr.phone) ? "+" + normWhatsapp(dr.phone) : "";
         dr.instagram = normInstagram(dr.instagram);
+        dr.tiktok = normTiktok(dr.tiktok);
+        dr.facebook = normFacebook(dr.facebook);
         dr.mapsUrl = String(dr.mapsUrl || "").trim();
         dr.googleReviewsUrl = String(dr.googleReviewsUrl || "").trim();
         dr.phoneDisplay = toWestern(dr.phoneDisplay).trim();
@@ -2941,6 +2964,10 @@
     "lang.switchTo": "Language button text", "loading": "Loading message",
     "nav.games": "Menu: Games", "nav.parties": "Menu: Birthdays", "nav.hours": "Menu: Hours", "nav.reviews": "Menu: Reviews", "nav.faq": "Menu: FAQ", "nav.contact": "Menu: Contact",
     "header.book": "Book button in the top bar", "announce.close": "Close button of the announcement bar",
+    "hero.prev": "Previous game arrow (screen readers)", "hero.next": "Next game arrow (screen readers)", "hero.allGames": "\"View all games\" link (goes to the All games page)",
+    "allgames.title": "All games page: title (also in the browser tab)", "allgames.subtitle": "All games page: subtitle", "allgames.home": "All games page: \"Home\" link at the top",
+    "allgames.filter": "All games page: name of the game type buttons (screen readers)", "allgames.all": "All games page: \"All\" button", "allgames.count": "All games page: how many games are shown",
+    "allgames.photos": "All games page: \"See all photos\" button", "allgames.empty": "All games page: when there are no games",
     "hero.kicker": "Small line above each game name", "hero.scrollHint": "\"Scroll\" hint", "hero.level": "Level counter", "hero.jump": "Jump to a level (screen readers)",
     "hero.book": "Book button in the scroll hero", "hero.details": "Details button", "hero.skip": "Skip the scroll hero", "hero.finalKicker": "Small line on the last level", "hero.levels": "Level buttons (screen readers)",
     "cat.vr": "Category: VR", "cat.laser-tag": "Category: Laser Tag", "cat.interactive": "Category: Interactive", "cat.arcade": "Category: Arcade",
@@ -2976,12 +3003,15 @@
     "form.check": "\"Complete the quick check\" message", "form.photoError": "\"Photo couldn't be used\" message", "form.offline": "\"Only from the live website\" message",
     "book.title": "How to book title", "book.subtitle": "How to book subtitle", "faq.title": "FAQ title",
     "contact.title": "Contact title", "contact.whatsapp": "WhatsApp button", "contact.call": "Call button", "contact.instagram": "Instagram button",
-    "footer.rights": "Copyright line", "footer.hoursLink": "Opening hours link in the footer",
+    "contact.facebook": "Facebook button", "contact.tiktok": "TikTok button",
+    "footer.rights": "Copyright line", "footer.hoursLink": "Opening hours link in the footer", "footer.follow": "\"Follow us\" title at the bottom of every page",
+    "a11y.breadcrumb": "Screen-reader name of the \"Home / All games\" links",
     "a11y.hero": "Screen-reader name of the scroll hero", "a11y.heroRole": "Screen-reader word for the scroll hero", "a11y.slide": "Screen-reader word for a gallery photo", "a11y.trust": "Screen-reader name of the \"Why Fresheye\" bar", "a11y.mainNav": "Screen-reader name of the top menu", "a11y.footerNav": "Screen-reader name of the footer links", "planner.dateRange": "\"Choose a date within a year\" message", "planner.noTimes": "\"No party times on this day\" message", "planner.noTimesShort": "\"No party times\" (time list)", "form.photoTooBig": "\"Photo is too big\" message", "form.checkFailed": "\"Security check didn't pass\" message", "form.closed": "\"Reviews can't be sent right now\" message", "share.link": "\"Link to this game\" box", "share.whatsapp": "\"Share on WhatsApp\" button",
     "wa.general": "General WhatsApp message", "wa.game": "WhatsApp message for a game", "wa.party": "WhatsApp message for a party",
   };
   const TEXT_GROUPS = [
     [["hero."], "Scroll hero (top of the page)"],
+    [["allgames."], "All games page (fresheyejo.com/games)"],
     [["header.", "nav.", "announce.", "lang.", "loading"], "Menu and top bar"],
     [["cat.", "badge.", "game.", "price."], "Games and prices"],
     [["party.", "planner.", "extra."], "Birthday parties and party planner"],
@@ -2997,17 +3027,20 @@
   const TEXT_WHERE = {
     "header.book": "The button in the top bar. Also used on the last level of the scroll hero when its button text is empty.",
     "hero.book": "The Book button on each game in the scroll hero.",
+    "hero.allGames": "At the top of the scroll hero. Opens the All games page, where every game is shown with all its photos, text and prices.",
+    "allgames.count": "Shown after choosing a game type. {n} = games shown, {total} = all games.",
+    "allgames.photos": "{n} = the number of photos and videos of the game.",
+    "contact.whatsapp": "Also the floating WhatsApp button and the WhatsApp button at the bottom of every page.",
     "game.book": "The WhatsApp button in the game window, and also in the \"How to book\" section.",
     "planner.title": "Also the \"Plan your party\" button in the \"How to book\" section.",
     "game.unavailable": "Shown instead of the Book button on games marked \"Temporarily closed\" or \"Coming soon\".",
-    "contact.whatsapp": "Also the floating WhatsApp button.",
     "visit.directions": "In the opening hours part and in Contact.",
     "planner.endBy": "{time} = the time parties must end by, {hours} = the longest party (Packages & parties → Extras, rules & planner).",
     "price.ask": "Also shown everywhere while \"Hide all prices\" is on.",
     "reviews.shotAlt": "Read out to blind visitors for a screenshot without a description. {n} = the number of the screenshot.",
   };
   // Short button and label texts: a limit keeps them on one line on a phone.
-  const SHORT_TEXTS = { "header.book": 16, "hero.book": 16, "hero.details": 16, "hero.skip": 20, "lang.switchTo": 12, "game.share": 16, "game.close": 16, "party.choose": 24, "party.poster": 24, "reviews.more": 24, "reviews.write": 24, "contact.whatsapp": 24, "contact.call": 24, "contact.instagram": 24, "visit.directions": 24 };
+  const SHORT_TEXTS = { "header.book": 16, "hero.book": 16, "hero.details": 16, "hero.skip": 20, "lang.switchTo": 12, "game.share": 16, "game.close": 16, "party.choose": 24, "party.poster": 24, "reviews.more": 24, "reviews.write": 24, "contact.whatsapp": 24, "contact.call": 24, "contact.instagram": 24, "contact.facebook": 24, "contact.tiktok": 24, "hero.allGames": 20, "allgames.all": 16, "footer.follow": 24, "visit.directions": 24 };
   const SHORT_GROUPS = [["nav.", 20], ["cat.", 20], ["badge.", 20], ["status.open", 16], ["status.closed", 16]];
   function shortMax(k) {
     if (SHORT_TEXTS[k]) return SHORT_TEXTS[k];

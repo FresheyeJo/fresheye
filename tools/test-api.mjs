@@ -259,6 +259,11 @@ async function main() {
   check(partialBrand.status === 200 && partialBrand.data.settings.brand.logo === st.data.defaults.brand.logo && partialBrand.data.settings.brand.tagline.en === "New tagline", "objects merge over defaults");
   const contact = await admin("PUT", "/api/admin/settings/contact", { json: { value: { whatsapp: "079 907 0409", phone: "0799070409" } } });
   check(contact.status === 200 && contact.data.value.whatsapp === "962799070409" && contact.data.value.phone === "+962799070409", "WhatsApp 07… → 9627…", contact.data.value);
+  check(contact.data.settings.contact.tiktok === st.data.defaults.contact.tiktok, "TikTok name comes from the defaults when not saved", contact.data.settings.contact);
+  const social = await admin("PUT", "/api/admin/settings/contact", { json: { value: { whatsapp: "962799070409", tiktok: "@fresheye_jo", facebook: "https://www.facebook.com/fresheye.test" } } });
+  check(social.status === 200 && social.data.value.tiktok === "fresheye_jo" && social.data.value.facebook === "https://www.facebook.com/fresheye.test", "TikTok + Facebook saved", social.data.value);
+  const badFb = await admin("PUT", "/api/admin/settings/contact", { json: { value: { whatsapp: "962799070409", facebook: "https://evil.example/x" } } });
+  check(badFb.status === 400, "Facebook link that isn't facebook.com → 400", badFb.status);
   const badLink = await admin("PUT", "/api/admin/settings/announcement", { json: { value: { link: "javascript:alert(1)" } } });
   check(badLink.status === 400, "bad link → 400", badLink.status);
   const badKey = await admin("PUT", "/api/admin/settings/hacker", { json: { value: {} } });
@@ -489,7 +494,7 @@ async function main() {
 
   // ---------- Page, sitemap, 404s ----------
   const sitemap = await req("GET", "/sitemap.xml");
-  check(sitemap.status === 200 && sitemap.text.includes(`<loc>${BASE}/g/${games[0].id}</loc>`) && sitemap.text.includes("/party/"), "sitemap.xml", sitemap.status);
+  check(sitemap.status === 200 && sitemap.text.includes(`<loc>${BASE}/g/${games[0].id}</loc>`) && sitemap.text.includes("/party/") && sitemap.text.includes(`<loc>${BASE}/games</loc>`), "sitemap.xml", sitemap.status);
   const api404 = await req("GET", "/api/nothing");
   check(api404.status === 404 && api404.data.ok === false, "unknown /api address → 404 JSON");
   const adminApi404 = await admin("GET", "/api/admin/nothing");
@@ -532,6 +537,12 @@ async function main() {
     check(unknownGame.status === 200 && unknownGame.text.includes(`href="${BASE}/"`), "/g/<unknown> → page with default meta, 200");
     const partyPage = await req("GET", "/party/package-1");
     check(partyPage.status === 200 && partyPage.text.includes("<title>Package 1 · "), "/party/<id> meta");
+    const gamesPage = await req("GET", "/games");
+    check(gamesPage.status === 200 && gamesPage.text.includes('<html data-fe-page="games"') && gamesPage.text.includes(`<link rel="canonical" href="${BASE}/games"`) &&
+      !gamesPage.text.includes('<link rel="preload" as="image"') && gamesPage.text.includes("window.FRESHEYE_DATA"), "/games → the All games page (marked, canonical, no hero preload)");
+    const gamesSlash = await req("GET", "/games/");
+    check(gamesSlash.status === 200 && gamesSlash.text.includes('data-fe-page="games"'), "/games/ → the All games page");
+    check(/<noscript>[\s\S]*href="https:\/\/www\.tiktok\.com\/@fresheye_jo"[\s\S]*href="https:\/\/www\.facebook\.com\/fresheye\.test"[\s\S]*<\/noscript>/.test(gamesPage.text), "page: no-JS TikTok and Facebook links");
     const idx = await req("GET", "/index.html");
     check(idx.status === 200 && idx.text.includes("window.FRESHEYE_DATA"), "/index.html → page");
     // Script-breaking text in content must not break out of the data <script>.

@@ -32,6 +32,8 @@
       "/index.html",
       "/g/*",
       "/party/*",
+      "/games",
+      "/games/",
       "/media/*",
       "/api/*",
       "/admin",

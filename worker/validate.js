@@ -289,6 +289,29 @@ function instagramHandle(v) {
   return s;
 }
 
+function tiktokHandle(v) {
+  let s = typeof v === "string" ? v.trim() : "";
+  const m = /^https?:\/\/(?:www\.|m\.)?tiktok\.com\/@?([^/?#]+)/i.exec(s);
+  if (m) s = m[1];
+  s = s.replace(/^@/, "");
+  if (!s) return "";
+  if (!/^[A-Za-z0-9._]{1,30}$/.test(s)) throw new InputError("The TikTok name may only use letters, numbers, dots and underscores.");
+  return s;
+}
+
+// The whole link to a Facebook page: https://www.facebook.com/… (or m., web., fb.com). Empty = no Facebook button.
+function facebookLink(v) {
+  const s = typeof v === "string" ? v.trim() : "";
+  if (!s) return "";
+  let u;
+  try { u = new URL(s); } catch (e) { u = null; }
+  if (!u || u.protocol !== "https:" || !/^(www\.|m\.|web\.)?(facebook\.com|fb\.com)$/i.test(u.hostname) || u.pathname.length < 2 ||
+      s.length > 300 || /[\s<>"'\\]/.test(s) || u.username || u.password) {
+    throw new InputError("The Facebook link must be the address of your Facebook page, starting with https://www.facebook.com/");
+  }
+  return u.toString();
+}
+
 // ---------- Prices ----------
 function priceOption(v, label) {
   const p = needObj(v, label);
@@ -406,6 +429,8 @@ function validateContact(v) {
     phone: (x) => phoneNumber(x, "phone number"),
     whatsapp: (x) => whatsappNumber(x, "WhatsApp number"),
     instagram: (x) => instagramHandle(x),
+    tiktok: (x) => tiktokHandle(x),
+    facebook: (x) => facebookLink(x),
     address: (x) => l10n(x, "Address", 200),
     mapsUrl: (x) => httpsUrl(x, "The Google Maps link"),
     googleReviewsUrl: (x) => httpsUrl(x, "The Google reviews link"),

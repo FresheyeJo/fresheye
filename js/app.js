@@ -18,6 +18,19 @@
   const IS_FILE = location.protocol === "file:";
   const PLACEHOLDER = "images/placeholder.svg";
 
+  // Which page this is: the home page, or the "All games" page (/games). The Worker marks the games
+  // page on <html>; opened from the files, the games page is index.html?page=games.
+  if (IS_FILE) {
+    try { if (new URLSearchParams(location.search).get("page") === "games") root.setAttribute("data-fe-page", "games"); } catch (e) { /* old browser */ }
+  }
+  const PAGE = root.getAttribute("data-fe-page") === "games" ? "games" : "home";
+  function homeHref() { return IS_FILE ? "index.html" : "/"; }
+  function gamesHref() { return IS_FILE ? "index.html?page=games" : "/games"; }
+  // Parts of the page that only the home page has. On the games page, links to them go to the home page.
+  const HOME_ONLY = { hero: 1, games: 1, trust: 1, parties: 1, planner: 1, hours: 1, reviews: 1, faq: 1 };
+  function onThisPage(id) { return PAGE === "home" || !HOME_ONLY[id]; }
+  function sectionHref(id) { return onThisPage(id) ? "#" + id : homeHref() + "#" + id; }
+
   // Media file patterns allowed by the contract (§3)
   const RE_MEDIA_UP = /^media\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|png|webp|mp4)$/;
   const RE_MEDIA_STATIC = /^(images|videos)\/[a-z0-9][a-z0-9._/-]{0,150}\.(jpg|png|webp|svg|mp4)$/;
@@ -303,6 +316,9 @@
     whatsapp: "M3.6 20.4l1.3-4.3A8.6 8.6 0 1 1 8 19.2zM9 7.6c-.5 0-1 .6-1 1.4 0 3.2 3.8 7 7 7 .8 0 1.4-.5 1.4-1l-.3-1.3-2-.9-1 1c-1.4-.6-2.6-1.8-3.2-3.2l1-1-.9-2z",
     phone: "M5 3.5h3.2l1.6 4.2-2.1 1.3a11.5 11.5 0 0 0 5.3 5.3l1.3-2.1 4.2 1.6V17a2.5 2.5 0 0 1-2.5 2.5A15 15 0 0 1 2.5 6 2.5 2.5 0 0 1 5 3.5z",
     instagram: "M7.5 3h9A4.5 4.5 0 0 1 21 7.5v9a4.5 4.5 0 0 1-4.5 4.5h-9A4.5 4.5 0 0 1 3 16.5v-9A4.5 4.5 0 0 1 7.5 3zM12 8.2a3.8 3.8 0 1 1 0 7.6 3.8 3.8 0 0 1 0-7.6zM17.3 6.7h.01",
+    facebook: "M16 3.5h-2.2A3.8 3.8 0 0 0 10 7.3V21M7 10.5h8",
+    tiktok: "M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5M14 3c.4 2.7 2.2 4.4 5 4.6",
+    grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
     pin: "M12 21.5s-7-6.1-7-11.8a7 7 0 0 1 14 0c0 5.7-7 11.8-7 11.8zM12 7a2.6 2.6 0 1 1 0 5.2A2.6 2.6 0 0 1 12 7z",
     clock: "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 7.5V12l3 2",
     share: "M12 3.5v11M7.5 8 12 3.5 16.5 8M5 13v5.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V13",
@@ -425,6 +441,24 @@
     const u = str(S.contact.instagram).replace(/^@/, "");
     return /^[A-Za-z0-9._]{1,30}$/.test(u) ? "https://ig.me/m/" + u : "";
   }
+  function igName() { const u = str(S.contact.instagram).replace(/^@/, ""); return /^[A-Za-z0-9._]{1,30}$/.test(u) ? u : ""; }
+  function tiktokName() { const u = str(S.contact.tiktok).replace(/^@/, ""); return /^[A-Za-z0-9._]{1,30}$/.test(u) ? u : ""; }
+  function tiktokLink() { const u = tiktokName(); return u ? "https://www.tiktok.com/@" + u : ""; }
+  // The whole link to the Facebook page (only facebook.com links)
+  function facebookLink() {
+    const u = safeUrl(S.contact.facebook);
+    return /^https:\/\/(www\.|m\.|web\.)?(facebook\.com|fb\.com)\/[^\s]+$/i.test(u) ? u : "";
+  }
+  // The social pages, in the order they are shown at the bottom of every page
+  function socialLinks() {
+    const ig = igName();
+    return [
+      { id: "wa", icon: "whatsapp", key: "contact.whatsapp", href: waLink(t("wa.general")) },
+      ig ? { id: "ig", icon: "instagram", key: "contact.instagram", href: "https://www.instagram.com/" + ig + "/" } : null,
+      facebookLink() ? { id: "fb", icon: "facebook", key: "contact.facebook", href: facebookLink() } : null,
+      tiktokLink() ? { id: "tt", icon: "tiktok", key: "contact.tiktok", href: tiktokLink() } : null
+    ].filter(Boolean);
+  }
 
   const mqReduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   const mqHover = window.matchMedia ? window.matchMedia("(hover: hover) and (pointer: fine)") : null;
@@ -467,8 +501,8 @@
     window.scrollTo({ top: top, behavior: smooth ? "smooth" : "auto" });
   }
 
-  // Scroll to a section, below the sticky header
-  function scrollToId(id, focus) {
+  // Scroll to a section, below the sticky header ("instant": no smooth scrolling, e.g. when the page opens)
+  function scrollToId(id, focus, instant) {
     if (id === "games") id = "hero";   // the games are shown in the scroll hero (old "#games" links still work)
     let el = doc.getElementById(id);
     // A section with nothing to show is hidden: go to the next one that is shown
@@ -477,7 +511,8 @@
     const header = $(".fe-header");
     const off = header ? header.getBoundingClientRect().height : 64;
     const y = el.getBoundingClientRect().top + window.pageYOffset - off + 1;
-    scrollPageTo(y);
+    if (instant) window.scrollTo(0, Math.max(0, Math.round(y)));
+    else scrollPageTo(y);
     if (focus !== false) {
       if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
       try { el.focus({ preventScroll: true }); } catch (e) { /* old browser */ }
@@ -496,8 +531,9 @@
   /* ---------------------------------------------------------------------------
      4. HEADER, ANNOUNCEMENT BAR AND LANGUAGE SWITCH
   --------------------------------------------------------------------------- */
+  // "Games" opens the "All games" page; the others go to a part of the home page
   const NAV = [
-    { id: "hero", key: "nav.games" },
+    { id: "games", key: "nav.games" },
     { id: "parties", key: "nav.parties" },
     { id: "hours", key: "nav.hours" },
     { id: "reviews", key: "nav.reviews" },
@@ -507,7 +543,7 @@
   let menuOpen = false;
   // Only sections that have something to show get a menu link
   function sectionOn(id) {
-    if (id === "hero") return DATA.games.length > 0;
+    if (id === "games") return DATA.games.length > 0;
     if (id === "parties") return partiesOn();
     if (id === "reviews") return S.features.showReviews !== false;
     if (id === "faq") return faqItems().length > 0;
@@ -515,6 +551,10 @@
   }
   function navItems() {
     return NAV.filter(function (n) { return sectionOn(n.id); });
+  }
+  function navLink(n, cls, text) {
+    if (n.id === "games") return h("a", { class: cls, href: gamesHref(), "aria-current": PAGE === "games" ? "page" : null, text: text });
+    return h("a", { class: cls, href: sectionHref(n.id), "data-scroll": n.id, text: text });
   }
   // The language button: "Change language: عربي" for screen readers, only "عربي" on screen
   function langButton(cls) {
@@ -527,7 +567,7 @@
     const logoLink = $(".fe-header__logo");
     if (logoLink) {
       logoLink.setAttribute("aria-label", L(S.brand.fullName) || "Fresheye");
-      logoLink.setAttribute("href", IS_FILE ? "index.html" : "./");
+      logoLink.setAttribute("href", homeHref());
       const li = $("img", logoLink);
       if (li) {
         const want = mediaUrl(S.brand.logo);
@@ -546,7 +586,7 @@
     if (nav) {
       nav.setAttribute("aria-label", t("a11y.mainNav"));
       nav.appendChild(h("ul", { class: "fe-nav__list", id: "fe-nav-list" }, navItems().map(function (n) {
-        return h("li", null, h("a", { class: "fe-nav__link", href: "#" + n.id, "data-scroll": n.id, text: t(n.key) }));
+        return h("li", null, navLink(n, "fe-nav__link", t(n.key)));
       })));
     }
     const actions = clear($("#fe-header-actions"));
@@ -604,7 +644,7 @@
     const link = str(a.link).trim();
     const okLink = /^https:\/\//.test(link) || /^#[a-z][a-z0-9-]*$/.test(link) ? link : "";
     const content = okLink
-      ? h("a", { class: "fe-announce__text", href: okLink, text: text,
+      ? h("a", { class: "fe-announce__text", href: okLink.charAt(0) === "#" ? sectionHref(okLink.slice(1)) : okLink, text: text,
           target: okLink.charAt(0) === "#" ? null : "_blank", rel: okLink.charAt(0) === "#" ? null : "noopener",
           "data-scroll": okLink.charAt(0) === "#" ? okLink.slice(1) : null })
       : h("p", { class: "fe-announce__text", text: text });
@@ -647,11 +687,12 @@
     if (again) { try { again.focus({ preventScroll: true }); } catch (e) { /* old browser */ } }
   }
   function updateMeta() {
-    const title = L(S.seo.title) || L(S.brand.fullName) || "Fresheye";
+    const title = PAGE === "games" ? t("allgames.title") + " · " + (L(S.brand.name) || "Fresheye")
+      : L(S.seo.title) || L(S.brand.fullName) || "Fresheye";
     baseTitle = title;
     doc.title = activeGameId ? gameTitle(activeGameId) : title;
     const desc = $('meta[name="description"]');
-    if (desc && L(S.seo.description)) desc.setAttribute("content", L(S.seo.description));
+    if (desc && L(S.seo.description) && PAGE === "home") desc.setAttribute("content", L(S.seo.description));
     const fav = $('link[rel="icon"][type="image/svg+xml"]');
     const favRef = mediaUrl(S.brand.favicon);
     if (fav && favRef !== PLACEHOLDER && /\.svg$/.test(favRef) && fav.getAttribute("href") !== favRef) fav.setAttribute("href", favRef);
@@ -693,6 +734,7 @@
     mediaUrl: mediaUrl,
     img: img,
     openGame: function (id) { openGame(id, { push: true }); },
+    gamesHref: gamesHref,
     waLink: waLink,
     scrollToId: function (id) { scrollToId(id); },
     reducedMotion: reducedMotion,
@@ -879,7 +921,12 @@ function initHero(FE) {
     "aria-label": tx("hero.levels", null, "Levels"),
     on: { keydown: onSegKey }
   }, segs);
-  const hud = el("div", "fe-hero__hud", null, [el("div", "fe-hero__hudrow", null, [count, skip]), segWrap]);
+  // "View all games": the page with every game and all its details
+  const allLink = FE.gamesHref ? el("a", "fe-hero__all", { href: FE.gamesHref() }, [
+    FE.icon ? FE.icon("grid") : null,
+    el("span", null, { text: tx("hero.allGames", null, "View all games") })
+  ]) : null;
+  const hud = el("div", "fe-hero__hud", null, [el("div", "fe-hero__hudrow", null, [count, allLink, skip]), segWrap]);
 
   // Level 1 "title screen": the tagline (the page's main heading)
   const intro = tagline ? el("div", "fe-hero__intro", null, [el("h1", "fe-hero__title", { text: tagline })]) : null;
@@ -898,6 +945,16 @@ function initHero(FE) {
   const rig = el("div", "fe-hero__rig", null, [halo, shadow, box]);
   const scene = el("div", "fe-hero__scene", { "aria-hidden": "true" }, [rig]);
 
+  // Previous / next game arrows beside the box (they scroll the page to that level)
+  const arrow = (d) => el("button", "fe-hero__arrow fe-hero__arrow--" + (d < 0 ? "prev" : "next"), {
+    type: "button",
+    "aria-label": d < 0 ? tx("hero.prev", null, "Previous game") : tx("hero.next", null, "Next game"),
+    on: { click: () => stepBy(d) }
+  }, [FE.icon ? FE.icon(d < 0 ? "prev" : "next") : el("span", "fe-hero__chev")]);
+  const prevBtn = N > 1 ? arrow(-1) : null;
+  const nextBtn = N > 1 ? arrow(1) : null;
+  const arrows = N > 1 ? el("div", "fe-hero__arrows", null, [prevBtn, nextBtn]) : null;
+
   // The text layer: one block per level
   const blocks = levels.map(buildLevel);
   const copy = el("div", "fe-hero__copy", null, blocks.map((b) => b.el));
@@ -909,7 +966,7 @@ function initHero(FE) {
   const live = el("p", "fe-hero__sr", { "aria-live": "polite" });
   const floor = el("div", "fe-hero__floor");
   const bg = el("div", "fe-hero__bg", { "aria-hidden": "true" }, [el("div", "fe-hero__floorwrap", null, [floor])]);
-  const stage = el("div", "fe-hero__stage", null, [bg, hud, intro, scene, copy, hint, live]);
+  const stage = el("div", "fe-hero__stage", null, [bg, hud, intro, scene, arrows, copy, hint, live].filter(Boolean));
 
   function buildLevel(lv, j) {
     const nameId = "fe-hero-name-" + (j + 1);
@@ -1039,6 +1096,7 @@ function initHero(FE) {
     H = Math.max(72, Math.round(hh));
     rig.style.setProperty("--fe-w", W + "px");
     rig.style.setProperty("--fe-h", H + "px");
+    if (arrows) arrows.style.setProperty("--fe-w", W + "px");
     rig.style.perspective = Math.round(W * 3.4) + "px";
     faces.forEach((f, k) => {
       f.el.style.transform = flat ? "" : "rotateY(" + DIR * k * 90 + "deg) translateZ(" + W / 2 + "px)";
@@ -1053,7 +1111,7 @@ function initHero(FE) {
       introScale = Math.min(1, room / (H * 1.08));
       introShift = (top + bottom) / 2 - sh / 2;
     }
-    [rig, box].forEach((n) => { const c = written.get(n); if (c) delete c.transform; });
+    [rig, box, arrows].forEach((n) => { const c = n && written.get(n); if (c) delete c.transform; });
   }
 
   /* ---------- drawing one frame ---------- */
@@ -1108,6 +1166,7 @@ function initHero(FE) {
     }
     if (flat) {
       put(rig, "transform", introShift ? "translate(0," + n1(introShift) + "px) scale(" + n3(introScale) + ")" : "none");
+      if (arrows) put(arrows, "transform", introShift ? "translate(0," + n1(introShift) + "px)" : "none");
       return;
     }
     const yaw = DIR * (REST_YAW * (1 - phase) - turn * 90);
@@ -1115,6 +1174,7 @@ function initHero(FE) {
     const s = (1 - (1 - introScale) * iv) * (1 - 0.05 * phase);
     const y = introShift * iv - 10 * phase;
     put(rig, "transform", "translate(0," + n1(y) + "px) scale(" + n3(s) + ")");
+    if (arrows) put(arrows, "transform", iv > 0 && introShift ? "translate(0," + n1(introShift * iv) + "px)" : "none");
     put(halo, "opacity", n3(0.4 + 0.6 * phase));
     put(shadow, "opacity", n3(0.65 + 0.35 * phase));
     put(floor, "transform", "rotateX(74deg) translate3d(0," + n1((p * FLOOR_CELL * 1.5) % FLOOR_CELL) + "px,0)");
@@ -1204,6 +1264,9 @@ function initHero(FE) {
     blocks.forEach((b, k) => { if (k !== j) setInteractive(b, false); });
     const label = tx("hero.level", { n: j + 1, total: N }, "LEVEL {n} / {total}");
     count.textContent = label;
+    if (j === aim) aim = -1;
+    if (prevBtn) prevBtn.setAttribute("aria-disabled", j <= 0 ? "true" : "false");
+    if (nextBtn) nextBtn.setAttribute("aria-disabled", j >= N - 1 ? "true" : "false");
     segs.forEach((s, k) => {
       if (k === j) s.setAttribute("aria-current", "step");
       else s.removeAttribute("aria-current");
@@ -1286,6 +1349,17 @@ function initHero(FE) {
       contentFor(j, null);
     }
     window.scrollTo({ top: Math.ceil(y), behavior: smooth ? "smooth" : "auto" });
+  }
+  // The arrows: one level back or forward. Quick clicks keep counting from the level we are already going to.
+  let aim = -1, aimTimer = 0;
+  function stepBy(d) {
+    const from = aim >= 0 ? aim : Math.max(0, active);
+    const j = clamp(from + d, 0, N - 1);
+    if (j === from) return;
+    aim = j;
+    clearTimeout(aimTimer);
+    aimTimer = setTimeout(() => { aim = -1; }, 1200);
+    jumpTo(j);
   }
   function onSkip(e) {
     e.preventDefault();
@@ -1381,6 +1455,7 @@ function initHero(FE) {
       if (resizeRaf) cancelAnimationFrame(resizeRaf);
       clearTimeout(liveTimer);
       clearTimeout(aheadTimer);
+      clearTimeout(aimTimer);
       if (offJumpEnd) offJumpEnd();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
@@ -1686,45 +1761,58 @@ function initHero(FE) {
     }
   }
 
-  function buildGamePopup(g) {
-    const name = L(g.name) || g.id;
-    const items = galleryItems(g.media);
+  // A game's prices: a list when there are several, else one line. Then the price note, if any.
+  function gamePrices(g) {
     const prices = arr(g.prices).filter(isObj);
-    const off = isUnavailable(g);
     const note = L(g.priceNote);
-    let priceBlock;
+    let block;
     if (!S.features.hidePrices && prices.length > 1) {
-      priceBlock = h("ul", { class: "fe-pop__prices", "aria-label": t("game.prices") }, prices.map(function (p) {
+      block = h("ul", { class: "fe-pop__prices", "aria-label": t("game.prices") }, prices.map(function (p) {
         return h("li", null, [h("span", { text: L(p.label) }), h("strong", { text: onePrice(p) })]);
       }));
     } else {
       const label = prices.length === 1 && !S.features.hidePrices ? L(prices[0].label) : "";
-      priceBlock = h("p", { class: "fe-pop__price" }, [h("strong", { text: priceText(g.prices) }), label ? h("span", { text: label }) : null]);
+      block = h("p", { class: "fe-pop__price" }, [h("strong", { text: priceText(g.prices) }), label ? h("span", { text: label }) : null]);
     }
-    const desc = L(g.description).split(/\n+/).map(function (p) { return p.trim(); }).filter(Boolean);
-    const badges = badgesOf(g);
+    return [block, note && !S.features.hidePrices ? h("p", { class: "fe-pop__note", text: note }) : null];
+  }
+  function gameParas(g) {
+    return L(g.description).split(/\n+/).map(function (p) { return p.trim(); }).filter(Boolean).map(function (p) { return h("p", { text: p }); });
+  }
+  function gameMeta(g) {
+    return h("div", { class: "fe-pop__meta" }, [
+      catName(g.category) ? h("span", { class: "fe-pop__cat" }, [icon(g.category), catName(g.category)]) : null,
+      badgesOf(g).map(badgeEl)
+    ]);
+  }
+  // Book on WhatsApp (or "isn't available right now") and Share
+  function gameActions(g, extra) {
+    const name = L(g.name) || g.id;
+    return h("div", { class: "fe-pop__actions" }, [
+      isUnavailable(g) ? h("p", { class: "fe-pop__off", role: "status", text: t("game.unavailable") })
+        : h("a", { class: "fe-btn fe-btn--solid", href: waLink(t("wa.game", { game: name })), target: "_blank", rel: "noopener" },
+            [icon("whatsapp"), t("game.book")]),
+      extra || null,
+      h("button", { class: "fe-btn fe-btn--ghost", type: "button", "data-action": "share", "data-id": g.id }, [icon("share"), t("game.share")])
+    ]);
+  }
+  function buildGamePopup(g) {
+    const name = L(g.name) || g.id;
+    const items = galleryItems(g.media);
     return h("div", { class: "fe-pop" }, [
       items.length ? buildGallery(items, name)
         : h("div", { class: "fe-gallery fe-gallery--empty" }, artPanel(g.category, t("game.noMedia"))),
       h("div", { class: "fe-pop__body" }, [
-        h("div", { class: "fe-pop__meta" }, [
-          catName(g.category) ? h("span", { class: "fe-pop__cat" }, [icon(g.category), catName(g.category)]) : null,
-          badges.map(badgeEl)
-        ]),
+        gameMeta(g),
         h("h2", { class: "fe-pop__title fe-neon", id: "fe-pop-title", text: name }),
         L(g.short) ? h("p", { class: "fe-pop__short", text: L(g.short) }) : null,
-        priceBlock,
-        note && !S.features.hidePrices ? h("p", { class: "fe-pop__note", text: note }) : null,
-        h("div", { class: "fe-pop__desc" }, desc.map(function (p) { return h("p", { text: p }); })),
-        h("div", { class: "fe-pop__actions" }, [
-          off ? h("p", { class: "fe-pop__off", role: "status", text: t("game.unavailable") })
-            : h("a", { class: "fe-btn fe-btn--solid", href: waLink(t("wa.game", { game: name })), target: "_blank", rel: "noopener" },
-                [icon("whatsapp"), t("game.book")]),
-          h("button", { class: "fe-btn fe-btn--ghost", type: "button", "data-action": "share", "data-id": g.id }, [icon("share"), t("game.share")])
-        ])
+        gamePrices(g),
+        h("div", { class: "fe-pop__desc" }, gameParas(g)),
+        gameActions(g)
       ])
     ]);
   }
+  // opts: {push: add a step to the browser history, index: the photo to show first}
   function openGame(id, opts) {
     const o = opts || {};
     const g = gameById(id);
@@ -1744,6 +1832,8 @@ function initHero(FE) {
     });
     m.gameId = id;
     doc.title = gameTitle(id);
+    const gal = o.index > 0 ? $(".fe-gallery", content) : null;
+    if (gal) galleryGo(gal, o.index, true);
     return true;
   }
   // Show one picture (e.g. the party poster) full screen
@@ -2665,7 +2755,7 @@ function initHero(FE) {
       })) : null,
       h("div", { class: "fe-cta-row fe-reveal" }, [
         h("a", { class: "fe-btn fe-btn--solid", href: waLink(t("wa.general")), target: "_blank", rel: "noopener" }, [icon("whatsapp"), t("game.book")]),
-        DATA.packages.length ? h("a", { class: "fe-btn fe-btn--ghost", href: "#planner", "data-scroll": "planner" }, [icon("cake"), t("planner.title")]) : null
+        DATA.packages.length ? h("a", { class: "fe-btn fe-btn--ghost", href: sectionHref("planner"), "data-scroll": "planner" }, [icon("cake"), t("planner.title")]) : null
       ])
     ]);
   }
@@ -2697,8 +2787,28 @@ function initHero(FE) {
         h("span", { class: "fe-cbtn__icon" }, icon("phone")), h("span", { class: "fe-cbtn__text" }, [h("strong", { text: t("contact.call") }), h("small", { dir: "ltr", text: str(S.contact.phoneDisplay) })])
       ]) : null,
       ig ? h("a", { class: "fe-cbtn fe-cbtn--ig", href: ig, target: "_blank", rel: "noopener" }, [
-        h("span", { class: "fe-cbtn__icon" }, icon("instagram")), h("span", { class: "fe-cbtn__text" }, [h("strong", { text: t("contact.instagram") }), h("small", { dir: "ltr", text: "@" + str(S.contact.instagram).replace(/^@/, "") })])
+        h("span", { class: "fe-cbtn__icon" }, icon("instagram")), h("span", { class: "fe-cbtn__text" }, [h("strong", { text: t("contact.instagram") }), h("small", { dir: "ltr", text: "@" + igName() })])
+      ]) : null,
+      facebookLink() ? h("a", { class: "fe-cbtn fe-cbtn--fb", href: facebookLink(), target: "_blank", rel: "noopener" }, [
+        h("span", { class: "fe-cbtn__icon" }, icon("facebook")), h("span", { class: "fe-cbtn__text" }, [h("strong", { text: t("contact.facebook") }), h("small", { text: L(S.brand.name) || "Fresheye" })])
+      ]) : null,
+      tiktokLink() ? h("a", { class: "fe-cbtn fe-cbtn--tt", href: tiktokLink(), target: "_blank", rel: "noopener" }, [
+        h("span", { class: "fe-cbtn__icon" }, icon("tiktok")), h("span", { class: "fe-cbtn__text" }, [h("strong", { text: t("contact.tiktok") }), h("small", { dir: "ltr", text: "@" + tiktokName() })])
       ]) : null
+    ]);
+  }
+  // WhatsApp, Instagram, Facebook and TikTok at the bottom of every page
+  function socialRow() {
+    const list = socialLinks();
+    if (!list.length) return null;
+    return h("div", { class: "fe-social" }, [
+      h("p", { class: "fe-social__title", text: t("footer.follow") }),
+      h("ul", { class: "fe-social__list" }, list.map(function (x) {
+        return h("li", null, h("a", { class: "fe-social__link fe-social__link--" + x.id, href: x.href, target: "_blank", rel: "noopener" }, [
+          h("span", { class: "fe-social__icon" }, icon(x.icon)),
+          h("span", { class: "fe-social__name", text: t(x.key) })
+        ]));
+      }))
     ]);
   }
   function renderContact() {
@@ -2726,16 +2836,124 @@ function initHero(FE) {
       h("div", { class: "fe-footer__brand" }, [
         logo !== PLACEHOLDER ? h("img", { src: logo, alt: L(S.brand.fullName) || "Fresheye", width: 161, height: 40, loading: "lazy", decoding: "async", class: "fe-footer__logo" }) : null,
         L(S.brand.tagline) ? h("p", { class: "fe-footer__tag", text: L(S.brand.tagline) }) : null,
-        contactButtons("fe-contact__btns--mini")
+        socialRow()
       ]),
       h("nav", { class: "fe-footer__nav", "aria-label": t("a11y.footerNav") }, h("ul", null, navItems().map(function (n) {
-        return h("li", null, h("a", { href: "#" + n.id, "data-scroll": n.id, text: n.id === "hours" ? t("footer.hoursLink") : t(n.key) }));
+        return h("li", null, navLink(n, null, n.id === "hours" ? t("footer.hoursLink") : t(n.key)));
       }))),
       h("div", { class: "fe-footer__end" }, [
         langButton("fe-lang--footer"),
         h("p", { class: "fe-footer__rights", text: t("footer.rights", { year: year }) })
       ])
     ]));
+  }
+
+  /* ---------------------------------------------------------------------------
+     13b. THE "ALL GAMES" PAGE (/games): every game with its photos, full text and prices
+  --------------------------------------------------------------------------- */
+  // The games in the same order as the scroll hero: first its order from the admin, then the others
+  function gamesInOrder() {
+    const out = [], used = {};
+    arr(S.hero.games).concat(DATA.games.map(function (g) { return g.id; })).forEach(function (id) {
+      const g = gameById(id);
+      if (g && !used[id]) { used[id] = true; out.push(g); }
+    });
+    return out;
+  }
+  let gamesFilter = "all";
+  function renderAllGames() {
+    const section = $("#all-games");
+    const box = clear($('[data-fe="allgames"]'));
+    if (!section || !box) return;
+    section.hidden = false;
+    const games = gamesInOrder();
+    const cats = CATS.filter(function (c) { return games.some(function (g) { return g.category === c; }); });
+    if (gamesFilter !== "all" && cats.indexOf(gamesFilter) === -1) gamesFilter = "all";
+    const chip = function (c) {
+      const n = c === "all" ? games.length : games.filter(function (g) { return g.category === c; }).length;
+      return h("button", { class: "fe-chip", type: "button", "data-filter": c, "aria-pressed": gamesFilter === c ? "true" : "false" }, [
+        c === "all" ? icon("grid") : icon(c),
+        h("span", { text: c === "all" ? t("allgames.all") : catName(c) }),
+        h("span", { class: "fe-chip__n", text: String(n) })
+      ]);
+    };
+    const fin = S.hero.final || {};
+    append(box, [
+      h("nav", { class: "fe-crumbs", "aria-label": t("a11y.breadcrumb") }, h("ol", null, [
+        h("li", null, h("a", { href: homeHref(), text: t("allgames.home") })),
+        h("li", null, h("span", { "aria-current": "page", text: t("allgames.title") }))
+      ])),
+      h("div", { class: "fe-head" }, [
+        h("h1", { class: "fe-title fe-neon", id: "all-games-title", text: t("allgames.title") }),
+        h("p", { class: "fe-sub", text: t("allgames.subtitle") })
+      ]),
+      cats.length > 1 ? h("div", { class: "fe-filters", role: "group", "aria-label": t("allgames.filter") }, ["all"].concat(cats).map(chip)) : null,
+      cats.length > 1 ? h("p", { class: "fe-allgames__count", role: "status" }) : null,
+      games.length ? h("div", { class: "fe-allgames__list" }, games.map(gameRow))
+        : h("p", { class: "fe-allgames__empty" }, [h("a", { class: "fe-link", href: waLink(t("wa.general")), target: "_blank", rel: "noopener", text: t("allgames.empty") })]),
+      partiesOn() ? h("aside", { class: "fe-allgames__party fe-frame fe-reveal" }, [
+        h("span", { class: "fe-allgames__partyicon" }, icon("cake")),
+        h("div", null, [
+          h("h2", { class: "fe-allgames__partytitle", text: L(fin.title) || t("nav.parties") }),
+          L(fin.text) ? h("p", { text: L(fin.text) }) : null
+        ]),
+        h("a", { class: "fe-btn fe-btn--solid", href: sectionHref("parties"), "data-scroll": "parties" }, [icon("cake"), L(fin.button) || t("header.book")])
+      ]) : null
+    ]);
+    applyGamesFilter(false);
+  }
+  // One game: big photo (+ a few small ones) beside its name, full description, prices and buttons
+  function gameRow(g) {
+    const name = L(g.name) || g.id;
+    const items = galleryItems(g.media);
+    const titleId = "game-" + g.id + "-title";
+    const main = items.length ? h("button", { class: "fe-gd__main", type: "button", "data-game-open": g.id, "data-i": "0",
+        "aria-label": t("game.fullscreen") + ": " + name }, [
+        img(items[0], { alt: L(items[0].alt) || name, sizes: "(min-width: 900px) 420px, 100vw" }),
+        items.length > 1 ? h("span", { class: "fe-gd__count", "aria-hidden": "true" }, [icon("camera"), String(items.length)]) : null,
+        items[0].type === "video" ? h("span", { class: "fe-gd__play", "aria-hidden": "true" }, icon("play")) : null
+      ])
+      : h("div", { class: "fe-gd__main fe-gd__main--empty" }, artPanel(g.category, t("game.noMedia")));
+    const thumbs = items.slice(1, 4);
+    return h("article", { class: "fe-gd fe-reveal", id: "game-" + g.id, "data-cat": g.category || "", "aria-labelledby": titleId }, [
+      h("div", { class: "fe-gd__media" }, [
+        main,
+        thumbs.length ? h("ul", { class: "fe-gd__thumbs" }, thumbs.map(function (m, k) {
+          return h("li", null, h("button", { class: "fe-gd__thumb", type: "button", "data-game-open": g.id, "data-i": String(k + 1),
+            "aria-label": (m.type === "video" ? t("game.video") : t("game.photo", { n: k + 2, total: items.length })) + ": " + name }, [
+            img(m, { alt: "", sizes: "160px" }),
+            m.type === "video" ? h("span", { class: "fe-gd__play", "aria-hidden": "true" }, icon("play")) : null
+          ]));
+        })) : null
+      ]),
+      h("div", { class: "fe-gd__body" }, [
+        gameMeta(g),
+        h("h2", { class: "fe-gd__name fe-neon", id: titleId, text: name }),
+        L(g.short) ? h("p", { class: "fe-gd__short", text: L(g.short) }) : null,
+        h("div", { class: "fe-gd__price" }, gamePrices(g)),
+        gameActions(g, items.length > 1 ? h("button", { class: "fe-btn fe-btn--ghost", type: "button", "data-game-open": g.id, "data-i": "0" },
+          [icon("camera"), t("allgames.photos", { n: items.length })]) : null),
+        h("div", { class: "fe-gd__desc" }, gameParas(g))
+      ])
+    ]);
+  }
+  function setGamesFilter(c) {
+    if (c === gamesFilter) return;
+    gamesFilter = c;
+    applyGamesFilter(true);
+  }
+  // Show only the games of the chosen type. Every other shown game has its photo on the other side.
+  function applyGamesFilter(announce) {
+    let n = 0;
+    const rows = $$(".fe-gd");
+    rows.forEach(function (row) {
+      const on = gamesFilter === "all" || row.getAttribute("data-cat") === gamesFilter;
+      row.hidden = !on;
+      if (on) { row.classList.toggle("is-flip", n % 2 === 1); n++; }
+    });
+    $$("[data-filter]").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-filter") === gamesFilter ? "true" : "false"); });
+    const c = $(".fe-allgames__count");
+    if (c) c.textContent = announce || gamesFilter !== "all" ? t("allgames.count", { n: n, total: rows.length }) : "";
   }
 
   /* ---------------------------------------------------------------------------
@@ -2818,8 +3036,9 @@ function initHero(FE) {
   // What is on screen at the very start (header and announcement; the hero builds itself),
   // and everything further down the page
   const RENDER_FIRST = [updateMeta, renderHeader, renderAnnouncement];
-  const RENDER_REST = [renderTrust, renderParties, renderPlanner, renderHours, renderReviews,
-    renderBook, renderFaq, renderContact, renderFooter, renderFab];
+  const RENDER_REST = PAGE === "games"
+    ? [renderAllGames, renderBook, renderContact, renderFooter, renderFab]
+    : [renderTrust, renderParties, renderPlanner, renderHours, renderReviews, renderBook, renderFaq, renderContact, renderFooter, renderFab];
   function renderAll() {
     RENDER_FIRST.concat(RENDER_REST).forEach(safe);
     updateStatus();
@@ -2854,6 +3073,7 @@ function initHero(FE) {
 
   let heroApi = null;
   function startHero() {
+    if (PAGE !== "home") return;           // the games page has no scroll hero
     if (heroApi && typeof heroApi.destroy === "function") { try { heroApi.destroy(); } catch (e) { console.error(e); } }
     heroApi = null;
     const hero = $("#hero");
@@ -2889,11 +3109,18 @@ function initHero(FE) {
       return;
     }
     if ((x = el.closest("[data-scroll]"))) {
-      e.preventDefault();
+      const id = x.getAttribute("data-scroll");
       setMenu(false);
-      scrollToId(x.getAttribute("data-scroll"));
+      if (!onThisPage(id)) return;          // a part of the home page: the link itself goes there
+      e.preventDefault();
+      scrollToId(id);
       return;
     }
+    if ((x = el.closest("[data-game-open]"))) {
+      openGame(x.getAttribute("data-game-open"), { push: true, index: +x.getAttribute("data-i") || 0 });
+      return;
+    }
+    if ((x = el.closest("[data-filter]"))) { setGamesFilter(x.getAttribute("data-filter")); return; }
     if ((x = el.closest("[data-game]"))) { openGame(x.getAttribute("data-game"), { push: true }); return; }
     if ((x = el.closest("[data-package]"))) { choosePackage(x.getAttribute("data-package"), true); return; }
     if ((x = el.closest("[data-kids]"))) {
@@ -2912,7 +3139,7 @@ function initHero(FE) {
       return;
     }
     if ((x = el.closest(".fe-header__logo"))) {
-      if (parseRoute().type === "home") { e.preventDefault(); scrollPageTo(0); }
+      if (PAGE === "home" && parseRoute().type === "home") { e.preventDefault(); scrollPageTo(0); }
     }
   });
   doc.addEventListener("input", onPlannerInput);
@@ -2961,6 +3188,12 @@ function initHero(FE) {
       rendered = true;
       watchHeroForFab();
       applyRoute(true);
+      // Opened with a link to a part of the page (e.g. /#parties from the games page, or /games#game-laser-tag):
+      // the sections above it were only just built, so go there again
+      const want = /^#([a-z][a-z0-9-]{0,60})$/.exec(location.hash || "");
+      if (want && parseRoute().type === "home" && doc.getElementById(want[1] === "games" ? "hero" : want[1])) {
+        requestAnimationFrame(function () { requestAnimationFrame(function () { scrollToId(want[1], false, true); }); });
+      }
       root.classList.add("fe-ready");
       // Keep the "Open now" badge correct: every minute, and when the visitor comes back to the tab
       setInterval(updateStatus, 60 * 1000);

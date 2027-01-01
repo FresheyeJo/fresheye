@@ -17,12 +17,15 @@
       ogImage: "images/brand/og-image.jpg"
     },
 
-    /* Phone, WhatsApp, Instagram and address */
+    /* Phone, WhatsApp, Instagram, TikTok, Facebook and address.
+       facebook is the whole link to the Facebook page (Facebook names can't have "_"), empty = no Facebook button. */
     contact: {
       phoneDisplay: "079 907 0409",
       phone: "+962799070409",
       whatsapp: "962799070409",
       instagram: "fresheye_jo",
+      tiktok: "fresheye_jo",
+      facebook: "",
       address: { en: "Abdali, The Boulevard, Amman, Jordan", ar: "العبدلي، البوليفارد، عمّان، الأردن" },
       mapsUrl: "https://www.google.com/maps/place/FRESH+EYE+%7C+%D9%81%D8%B1%D8%B4+%D8%A7%D9%93%D9%8A%E2%80%AD/@31.9642498,35.9038856,17z/data=!3m1!4b1!4m6!3m5!1s0x151ca071a3196035:0xe4f5fa013377cb0a!8m2!3d31.9642498!4d35.9064605!16s%2Fg%2F11hcfp7fb1",
       googleReviewsUrl: "https://www.google.com/maps/place/FRESH+EYE+%7C+%D9%81%D8%B1%D8%B4+%D8%A7%D9%93%D9%8A%E2%80%AD/@31.9642498,35.9038856,17z/data=!3m1!4b1!4m6!3m5!1s0x151ca071a3196035:0xe4f5fa013377cb0a!8m2!3d31.9642498!4d35.9064605!16s%2Fg%2F11hcfp7fb1"
@@ -75,6 +78,9 @@
       "hero.details": { en: "Details", ar: "التفاصيل" },
       "hero.skip": { en: "Skip intro", ar: "تخطّي المقدمة" },
       "hero.finalKicker": { en: "Final level", ar: "المستوى الأخير" },
+      "hero.prev": { en: "Previous game", ar: "اللعبة السابقة" },
+      "hero.next": { en: "Next game", ar: "اللعبة التالية" },
+      "hero.allGames": { en: "View all games", ar: "شوف كل الألعاب" },
 
       "cat.vr": { en: "VR", ar: "ألعاب VR" },
       "cat.laser-tag": { en: "Laser Tag", ar: "ليزر تاغ" },
@@ -98,6 +104,16 @@
       "game.photo": { en: "Photo {n} of {total}", ar: "صورة {n} من {total}" },
       "game.video": { en: "Video", ar: "فيديو" },
       "game.unavailable": { en: "This game isn't available right now.", ar: "هذه اللعبة غير متاحة حاليًا." },
+
+      /* The "All games" page (fresheyejo.com/games) */
+      "allgames.title": { en: "All games", ar: "كل الألعاب" },
+      "allgames.subtitle": { en: "Every game at Fresheye, with photos, prices and how to book.", ar: "كل ألعاب فرش آي، مع الصور والأسعار وطريقة الحجز." },
+      "allgames.home": { en: "Home", ar: "الرئيسية" },
+      "allgames.filter": { en: "Show games by type", ar: "اعرض الألعاب حسب النوع" },
+      "allgames.all": { en: "All", ar: "الكل" },
+      "allgames.count": { en: "Showing {n} of {total} games", ar: "الألعاب المعروضة: {n} من {total}" },
+      "allgames.photos": { en: "See all {n} photos", ar: "شوف كل الصور ({n})" },
+      "allgames.empty": { en: "New games are on the way. Ask us on WhatsApp.", ar: "ألعاب جديدة في الطريق. اسألنا على واتساب." },
 
       "toast.copied": { en: "Link copied", ar: "تم نسخ الرابط" },
       "toast.copyFailed": { en: "Couldn't copy the link", ar: "تعذّر نسخ الرابط" },
@@ -168,6 +184,7 @@
       "game.noMedia": { en: "Photos coming soon", ar: "الصور قريبًا" },
       "party.poster.title": { en: "Birthday party poster", ar: "بوستر حفلات أعياد الميلاد" },
       "hero.levels": { en: "Levels", ar: "المستويات" },
+      "a11y.breadcrumb": { en: "You are here", ar: "أنت هنا" },
 
       "extra.perParty": { en: "per party", ar: "للحفلة" },
       "extra.perKid": { en: "per kid", ar: "للطفل" },
@@ -250,9 +267,12 @@
       "contact.whatsapp": { en: "WhatsApp", ar: "واتساب" },
       "contact.call": { en: "Call us", ar: "اتصل فينا" },
       "contact.instagram": { en: "Instagram", ar: "إنستغرام" },
+      "contact.facebook": { en: "Facebook", ar: "فيسبوك" },
+      "contact.tiktok": { en: "TikTok", ar: "تيك توك" },
 
       "footer.rights": { en: "© {year} Fresheye Entertainment Center", ar: "© {year} مركز فرش آي للترفيه" },
       "footer.hoursLink": { en: "Opening hours", ar: "أوقات الدوام" },
+      "footer.follow": { en: "Follow us", ar: "تابعنا" },
 
       /* First message typed into WhatsApp. "\n" starts a new line. */
       "wa.general": { en: "Hi Fresheye! I have a question.", ar: "مرحبا فرش آي! عندي سؤال." },

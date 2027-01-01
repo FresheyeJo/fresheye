@@ -112,6 +112,12 @@ export function pageMeta(view, route, origin) {
       const photo = firstImage(g);
       if (photo) Object.assign(meta, { image: absolute(origin, photo.src), imageW: photo.w || null, imageH: photo.h || null });
     }
+  } else if (route.kind === "games") {
+    const texts = s.texts || {};
+    const names = (view.games || []).map((g) => en(g.name)).filter(Boolean);
+    meta.title = `${en(texts["allgames.title"]) || "All games"} · ${brandName}`;
+    meta.description = names.length ? `${names.join(", ")}. ${en(texts["allgames.subtitle"]) || ""}`.trim() : meta.description;
+    meta.url = `${origin}/games`;
   } else if (route.kind === "party") {
     const p = (view.packages || []).find((x) => x.id === route.id);
     if (p) {
@@ -245,6 +251,8 @@ function noJsContact(settings) {
   if (/^\+?\d{6,15}$/.test(c.phone || "")) lines.push(`<p><a href="tel:${a(c.phone)}" dir="ltr">${a(c.phoneDisplay || c.phone)}</a></p>`);
   if (/^\d{6,15}$/.test(c.whatsapp || "")) lines.push(`<p><a href="https://wa.me/${a(c.whatsapp)}">WhatsApp · <span lang="ar">واتساب</span></a></p>`);
   if (/^[A-Za-z0-9._]{1,30}$/.test(c.instagram || "")) lines.push(`<p><a href="https://ig.me/m/${a(c.instagram)}">Instagram · <span lang="ar">إنستغرام</span></a></p>`);
+  if (/^[A-Za-z0-9._]{1,30}$/.test(c.tiktok || "")) lines.push(`<p><a href="https://www.tiktok.com/@${a(c.tiktok)}">TikTok · <span lang="ar">تيك توك</span></a></p>`);
+  if (/^https:\/\/(www\.|m\.|web\.)?(facebook\.com|fb\.com)\/[^\s"'<>]+$/i.test(c.facebook || "")) lines.push(`<p><a href="${a(c.facebook)}">Facebook · <span lang="ar">فيسبوك</span></a></p>`);
   return lines.join("\n        ");
 }
 
@@ -299,10 +307,11 @@ export function routeFor(pathname) {
   m = /^\/party\/([^/]+)\/?$/.exec(pathname);
   if (m) return { kind: "party", id: readId(m[1]) };
   if (pathname === "/" || pathname === "/index.html") return { kind: "home" };
+  if (pathname === "/games" || pathname === "/games/") return { kind: "games" };
   return null;
 }
 
-// GET /, /index.html, /g/<id>, /party/<id>
+// GET /, /index.html, /g/<id>, /party/<id>, /games (all games: the same page template, marked data-fe-page="games")
 export async function renderPage(request, env, route) {
   const url = new URL(request.url);
   const origin = publicOrigin(url);
@@ -338,8 +347,10 @@ export async function renderPage(request, env, route) {
   if (data) {
     html = replaceBlock(html, "FE:DATA", `<script nonce="${nonce}">window.FRESHEYE_DATA = ${safeJson(data)};</script>`);
   }
-  const preload = heroPreload(view);
+  // The games page doesn't show the scroll hero, so it doesn't preload its photo
+  const preload = route.kind === "games" ? "" : heroPreload(view);
   html = insertAfterHead(html, `<base href="/">${preload ? `\n  ${preload}` : ""}`);
+  if (route.kind === "games") html = html.replace(/<html\b/i, '<html data-fe-page="games"');
 
   const turnstile = !!(data && data.reviewForm && data.reviewForm.enabled);
   return new Response(html, {
@@ -367,7 +378,7 @@ export async function renderSitemap(request, env) {
     console.error("sitemap: D1 failed", String(err && err.message));
   }
   const view = data || defaultSiteData(origin);
-  const urls = [`${origin}/`];
+  const urls = [`${origin}/`, `${origin}/games`];
   for (const g of view.games || []) if (g && typeof g.id === "string") urls.push(`${origin}/g/${encodeURIComponent(g.id)}`);
   for (const p of view.packages || []) if (p && typeof p.id === "string") urls.push(`${origin}/party/${encodeURIComponent(p.id)}`);
   const body =

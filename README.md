@@ -272,12 +272,13 @@ The admin page has five tabs: **Games**, **Packages & parties**, **Reviews**, **
   If you leave a price empty, the website shows "Ask us". The **price note** is for short extras such as "per person".
 - **Hide a game:** press **Hide** in the list (saved straight away). Or switch off **Show this game on the website** in the editor and save. It disappears from the website (the scroll hero skips it), but nothing is lost. Press **Show** to bring it back.
 - **Delete a game:** **Delete** in the list, or **Delete this game** in the editor. This removes the game **and the photos and videos you uploaded for it, for good**. If you're not sure, hide it instead.
-- **Order on the website:** the games are shown in the scroll hero, in the order set under **Scroll hero** (see below). The order of this list is only used for new games, which are added at the end of the scroll hero.
+- **Order on the website:** the games are shown in the scroll hero and on the **All games** page (`fresheyejo.com/games`), in the order set under **Scroll hero** (see below). The order of this list is only used for new games, which are added at the end.
+- **The All games page** (`fresheyejo.com/games`) shows every game that isn't hidden, one under the other: its photos, the short line, the price, the whole description and the Book and Share buttons. Visitors can show only one type (VR, Laser Tag, …). It opens from **Games** in the menu and from **View all games** in the scroll hero. It uses what you type for each game, so there's nothing extra to fill in.
 - **Labels:** **New**, **Most popular**, **Temporarily closed**, **Coming soon**. Tick the ones you want. They show in the game window. **Temporarily closed** and **Coming soon** also show in the scroll hero, take away the game's Book button and show a short note instead.
 
 ### Scroll hero (Games tab → Scroll hero)
 
-The scroll hero is the big moving part at the top of the website, and it's where visitors see your games (there's no separate games list further down). Scrolling switches from one game to the next. Every game that isn't hidden is one "level"; new games are added at the end by themselves. Its settings are in the **Games** tab: press **Scroll hero** at the top of that tab.
+The scroll hero is the big moving part at the top of the home page. Scrolling switches from one game to the next; the arrows beside the box do the same. Every game that isn't hidden is one "level"; new games are added at the end by themselves. **View all games** at its top opens the All games page. Its settings are in the **Games** tab: press **Scroll hero** at the top of that tab.
 
 - **Order:** drag the levels, or use **↑ ↓**. To take a game off the website, hide it (Games → **Hide**). There's room for 19 games.
 - **Details:** each level has a **Details** button that opens the game window with all its photos, the description and the prices.
@@ -347,7 +348,7 @@ Got a nice review on Google, Instagram or WhatsApp? Take a screenshot on your ph
 
 The buttons at the top of this tab open each part. Each part has its own **Save changes** button.
 
-- **Contact:** **WhatsApp number** (typing `07…` is fine; it's shown as 079 907 0409), **Phone number shown on the website** (shown under the WhatsApp and Call buttons), **Number for the Call button**, **Instagram name**, address, the Google Maps link and the Google reviews link. The **Test** buttons open each link so you can check it. If you change the WhatsApp number and the other numbers were the same old number, the admin page asks whether to change them too.
+- **Contact:** **WhatsApp number** (typing `07…` is fine; it's shown as 079 907 0409), **Phone number shown on the website** (shown under the WhatsApp and Call buttons), **Number for the Call button**, **Instagram name**, **TikTok name**, **Facebook page link** (open your page in Facebook and copy its address; Facebook names can't contain "_", so it isn't facebook.com/fresheye_jo), address, the Google Maps link and the Google reviews link. WhatsApp, Instagram, Facebook and TikTok are shown in **Get in touch** and at the bottom of every page (the Call button only in Get in touch). An empty TikTok name or Facebook link hides that button. The **Test** buttons open each link so you can check it. If you change the WhatsApp number and the other numbers were the same old number, the admin page asks whether to change them too.
 - **Name & logo:** the short name, full name, tagline and other taglines (**Use this as the main tagline**), and the pictures: the logo, the icon, the browser tab icon and the link preview picture. The link preview picture is what people see when your link is shared on WhatsApp. It works best at 1200 × 630 px.
 - **Google & sharing:** the page title and description. Google and link previews use the English ones; the Arabic ones show in the browser tab when a visitor switches to Arabic.
 - **Announcement bar:** a strip at the very top of the website. Switch it on or off, write the text in English and Arabic, and choose where a tap goes (nowhere, a part of the website, or another web address). For example: "Ramadan hours: 8 PM to 2 AM".
@@ -378,7 +379,7 @@ The buttons at the top of this tab open each part. Each part has its own **Save 
 https://fresheyejo.com
 ```
 
-**Stories:** add a **Link** sticker and paste the link of the game or package your story is about. The link opens that game's popup straight away.
+**Stories:** add a **Link** sticker and paste the link of the game or package your story is about. The link opens that game's popup straight away. For all the games at once, use `https://fresheyejo.com/games`.
 
 | Game | Link |
 |---|---|
@@ -539,8 +540,8 @@ The rules all the code follows are in `CONTRACTS.md`: plain HTML, CSS and JS, no
 |---|---|
 | `index.html` | The public page. Everything on it is built from data by `js/app.js`. Opening it by double-click works too: it then uses `data/*.js`. |
 | `404.html` | "Page not found" page (static, absolute paths, no inline scripts). |
-| `css/style.css` | Public-site styles, including the scroll hero (section 9). |
-| `js/app.js` | Public-site code: rendering, the scroll hero (section 7, where all games are shown), game popup, party planner, hours, reviews. |
+| `css/style.css` | Public-site styles, including the scroll hero (section 9) and the All games page (section 10b). |
+| `js/app.js` | Public-site code: rendering, the scroll hero with its arrows (section 7), game popup, the All games page (section 13b, `/games`), party planner, hours, reviews, footer links. |
 | `admin/index.html`, `admin/admin.js`, `admin/admin.css` | The admin page (strict CSP: no inline styles or scripts). |
 | `data/config.js` | Starting settings: brand, contact, texts (EN + AR), trust bar, hero, party, hours, FAQ, steps, features. |
 | `data/games.js`, `data/packages.js`, `data/reviews.js` | Starting games, packages and reviews. "Copy my current website content" imports them into D1. |

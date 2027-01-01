@@ -71,6 +71,18 @@ throws(() => mediaRef("pending/123e4567-e89b-42d3-a456-426614174000.jpg", "x"), 
 throws(() => mediaRef("media/123e4567-e89b-42d3-a456-426614174000.mp4", "x", { kind: "image" }), "video where photo expected");
 throws(() => validateSetting("announcement", { link: "javascript:alert(1)" }), "announcement link javascript:");
 throws(() => validateSetting("contact", { mapsUrl: "http://maps.example" }), "maps link must be https");
+{
+  const c = validateSetting("contact", { tiktok: "https://www.tiktok.com/@fresheye_jo?lang=en", facebook: " https://www.facebook.com/fresheye.jo " });
+  ok(c.tiktok === "fresheye_jo" && c.facebook === "https://www.facebook.com/fresheye.jo", "TikTok link → name, Facebook link kept", c);
+  ok(validateSetting("contact", { tiktok: "@fresheye_jo", facebook: "" }).facebook === "" && validateSetting("contact", { tiktok: "@fresheye_jo" }).tiktok === "fresheye_jo", "TikTok @name, empty Facebook");
+  ok(validateSetting("contact", { facebook: "https://m.facebook.com/profile.php?id=123" }).facebook === "https://m.facebook.com/profile.php?id=123", "Facebook profile.php link ok");
+  throws(() => validateSetting("contact", { tiktok: "bad name!" }), "TikTok name with a space");
+  throws(() => validateSetting("contact", { facebook: "http://www.facebook.com/x" }), "Facebook link must be https");
+  throws(() => validateSetting("contact", { facebook: "https://evil.example/facebook.com/x" }), "Facebook link must be facebook.com");
+  throws(() => validateSetting("contact", { facebook: "https://www.facebook.com/" }), "Facebook link needs a page");
+  throws(() => validateSetting("contact", { facebook: "javascript:alert(1)" }), "Facebook javascript: link");
+  throws(() => validateSetting("contact", { facebook: 'https://www.facebook.com/x"onmouseover=alert(1)' }), "Facebook link with a quote");
+}
 throws(() => validateSetting("texts", { "Bad Key!": { en: "x" } }, defaults), "bad text key");
 ok(validateSetting("texts", { "new.key": { en: "x", ar: "" } }, defaults)["new.key"].en === "x", "new text key ok");
 throws(() => validateSetting("nope", {}), "unknown setting");
@@ -185,10 +197,13 @@ const sj = safeJson({ x: "</script><script>alert(1)</script>&\u2028\u2029" });
 ok(!sj.includes("<") && !sj.includes(">") && !sj.includes("&") && !sj.includes("\u2028") && !sj.includes("\u2029"), "safeJson escapes");
 ok(JSON.parse(sj).x.startsWith("</script>"), "safeJson round-trips");
 ok(routeFor("/g/vr-simulator").id === "vr-simulator" && routeFor("/party/package-1/").kind === "party" && routeFor("/x") === null, "routes");
+ok(routeFor("/games").kind === "games" && routeFor("/games/").kind === "games" && routeFor("/games/x") === null, "the All games page route");
 const view = defaultSiteData("https://fresheyejo.com");
 view.games = [{ id: "evil", name: { en: '"><script>alert(1)</script>' }, short: { en: "x" }, media: [{ type: "image", src: "images/games/evil-01.jpg", w: 1600, h: 900 }] }];
 const meta = pageMeta(view, { kind: "game", id: "evil" }, "https://fresheyejo.com");
 ok(meta.image === "https://fresheyejo.com/images/games/evil-01.jpg" && meta.url === "https://fresheyejo.com/g/evil", "game meta", meta);
+const gmeta = pageMeta(view, { kind: "games" }, "https://fresheyejo.com");
+ok(gmeta.url === "https://fresheyejo.com/games" && /^All games · /.test(gmeta.title), "All games page meta", gmeta);
 
 const template = `<!doctype html><html><head>
   <meta charset="utf-8">
@@ -213,6 +228,9 @@ ok(html.includes('src="data/config.js"'), "DATA block left as is without D1");
 ok(html.includes("<title>VR Simulator · Fresheye</title>") && html.includes('rel="canonical" href="https://fresheyejo.com/g/vr-simulator"'), "game title + canonical");
 ok(!csp.includes("challenges.cloudflare.com") && csp.includes("frame-src 'none'") && csp.includes("upgrade-insecure-requests"), "CSP without Turnstile", csp);
 ok(res.headers.get("Cache-Control") === "no-cache", "page no-cache");
+const gRes = await renderPage(new Request("https://fresheyejo.com/games"), env, { kind: "games" });
+const gHtml = await gRes.text();
+ok(gRes.status === 200 && gHtml.includes('<html data-fe-page="games">') && !gHtml.includes('rel="preload" as="image"') && gHtml.includes('rel="canonical" href="https://fresheyejo.com/games"'), "All games page: marked, no hero preload, canonical");
 const missing = await renderPage(new Request("https://fresheyejo.com/"), { ASSETS: { fetch: async () => new Response("nf", { status: 404 }) } }, { kind: "home" });
 ok(missing.status === 503, "missing index.html → 503");
 
