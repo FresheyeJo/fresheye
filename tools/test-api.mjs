@@ -157,7 +157,7 @@ async function main() {
   check(adminRedirect.status === 301 && adminRedirect.headers.get("Location") === "/admin/", "/admin → 301 /admin/", adminRedirect.status);
   const adminPage = await admin("GET", "/admin/");
   if (adminPage.status === 200) {
-    check(/script-src 'self';/.test(adminPage.headers.get("Content-Security-Policy") || "") && adminPage.headers.get("Cache-Control") === "no-store", "admin page CSP + no-store", Object.fromEntries(adminPage.headers));
+    check(/script-src 'self';/.test(adminPage.headers.get("Content-Security-Policy") || "") && adminPage.headers.get("Cache-Control") === "no-store, no-transform", "admin page CSP + no-store", Object.fromEntries(adminPage.headers));
   } else {
     warnings.push(`/admin/ returned ${adminPage.status} (admin/index.html not written yet?)`);
   }
@@ -460,7 +460,7 @@ async function main() {
     check(/<noscript>[\s\S]*href="https:\/\/wa\.me\/\d+"[\s\S]*<\/noscript>/.test(home.text), "page: no-JS contact links filled in");
     check(!!nonce && scripts.length > 0 && scripts.every((s) => s.includes(`nonce="${nonce}"`)), "page: every <script> has the nonce", scripts);
     check(home.text.includes("window.FRESHEYE_DATA = {") && !/<!-- FE:DATA:START -->[\s\S]*data\/config\.js[\s\S]*<!-- FE:DATA:END -->/.test(home.text), "page: DATA block replaced");
-    check(csp.includes("https://challenges.cloudflare.com") && home.headers.get("Cache-Control") === "no-cache", "page: CSP allows Turnstile when the form is on", csp);
+    check(csp.includes("https://challenges.cloudflare.com") && home.headers.get("Cache-Control") === "no-cache, no-transform", "page: CSP allows Turnstile when the form is on", csp);
     check(/<meta property="og:image" content="http:\/\/127\.0\.0\.1:8787\/images\/brand\//.test(home.text) && home.text.includes('<link rel="canonical"'), "page: meta + og:image");
     const gamePage = await req("GET", `/g/${games[0].id}`);
     check(gamePage.status === 200 && gamePage.text.includes(`<title>${games[0].name.en} EDITED · `) && gamePage.text.includes(`href="${BASE}/g/${games[0].id}"`), "/g/<id> uses the game's name + canonical");

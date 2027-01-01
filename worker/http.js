@@ -30,6 +30,12 @@ export const ADMIN_CSP =
 export function withSecurityHeaders(response, isHead) {
   const headers = new Headers(response.headers);
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
+  // "no-transform" stops Cloudflare from adding its own scripts (such as its visitor analytics)
+  // to our pages: the site promises no tracking and no analytics.
+  if (/^text\/html/i.test(headers.get("Content-Type") || "")) {
+    const cc = headers.get("Cache-Control");
+    if (!/no-transform/i.test(cc || "")) headers.set("Cache-Control", cc ? `${cc}, no-transform` : "no-transform");
+  }
   const noBody = isHead || response.status === 204 || response.status === 304;
   return new Response(noBody ? null : response.body, {
     status: response.status,

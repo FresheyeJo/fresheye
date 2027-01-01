@@ -413,6 +413,7 @@ Everything runs on Cloudflare's free plans. The only thing you pay for is the do
 Good to know:
 
 - **Cloudflare asks for a payment method for R2 and Zero Trust**, even on the free plans. You aren't charged while you stay inside the free allowance.
+- A free **rate limiting rule** (Security → WAF → Rate limiting rules) blocks any single visitor who sends more than 100 page, photo or form requests in 10 seconds, for 10 seconds. It stops one person from using up the daily allowance.
 - If the website ever goes over the free daily Workers limit, extra visitors see an error until the daily reset at 3:00 AM Amman time. There's no bill.
 - **R2 is the only part that can cost money:** about $0.015 for each GB over 10 GB, per month. To stay well under, keep videos short, and delete ones you no longer use.
 

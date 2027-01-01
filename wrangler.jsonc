@@ -59,12 +59,9 @@
     }
   ]
 
-  // Your own domain. To switch it on, remove the // in front of the 3 lines below
-  // (and add a comma after the "]" just above). www.fresheyejo.com is set up as a redirect in the dashboard.
-  // Note for local testing: once this is on, run the local server with --local-upstream 127.0.0.1:8787.
-  // "routes": [
-  //   { "pattern": "fresheyejo.com", "custom_domain": true }
-  // ]
+  // Your own domain: fresheyejo.com and www.fresheyejo.com are already connected in Cloudflare
+  // (Workers & Pages → fresheye → Settings → Domains & Routes). The Worker sends www to the main address.
+  // They are kept out of this file on purpose, so local testing keeps working; publishing doesn't remove them.
 
   // Secrets are NOT stored in this file. They are set in Cloudflare (Settings → Variables and Secrets):
   // ACCESS_TEAM_DOMAIN, ACCESS_AUD, ADMIN_EMAILS, TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY.

@@ -1,7 +1,9 @@
 # Extra headers for the plain files (pictures, styles, scripts, 404 page).
 # Pages and /api answers made by the Worker set their own headers in worker/http.js and worker/html.js.
 
+# no-transform (below): Cloudflare must not add its own scripts, e.g. visitor analytics. No tracking on this site.
 /*
+  Cache-Control: no-transform
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
